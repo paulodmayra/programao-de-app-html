@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PetVet Pro - Gestão Completa para Clínicas Veterinárias</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        .modal { animation: modalPop 0.3s ease-out forwards; }
+        @keyframes modalPop { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .pet-card { transition: all 0.2s; }
+        .pet-card:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1); }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <div class="w-72 bg-white border-r border-gray-200 flex flex-col">
+            <div class="p-6 border-b border-gray-200 flex items-center gap-3">
+                <div class="w-11 h-11 bg-emerald-600 rounded-3xl flex items-center justify-center text-white text-3xl">🐾</div>
+                <div>
+                    <h1 class="text-3xl font-bold tracking-tighter text-emerald-700">PetVet</h1>
+                    <p class="text-xs text-gray-500 -mt-1">Pro • Clínica Veterinária</p>
+                </div>
+            </div>
+            
+            <nav class="flex-1 p-4 space-y-1 overflow-auto">
+                <button onclick="showSection('dashboard')" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-3xl text-left font-medium active bg-emerald-50 text-emerald-700">
+                    <i class="fa-solid fa-gauge-high w-5"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="showSection('clients')" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-3xl text-left font-medium">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span>Tutores</span>
+                </button>
+                <button onclick="showSection('pets')" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-3xl text-left font-medium">
+                    <i class="fa-solid fa-paw w-5"></i>
+                    <span>Pacientes</span>
+                </button>
+                <button onclick="showSection('appointments')" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-3xl text-left font-medium">
+                    <i class="fa-solid fa-calendar-days w-5"></i>
+                    <span>Agendamentos</span>
+                </button>
+                <button onclick="showSection('records')" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-3xl text-left font-medium">
+                    <i class="fa-solid fa-file-medical w-5"></i>
+                    <span>Prontuários</span>
+                </button>
+                <button onclick="showSection('inventory')" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-3xl text-left font-medium">
+                    <i class="fa-solid fa-boxes-stacked w-5"></i>
+                    <span>Estoque / Medicamentos</span>
+                </button>
+                <button onclick="showSection('billing')" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-3xl text-left font-medium">
+                    <i class="fa-solid fa-receipt w-5"></i>
+                    <span>Faturamento</span>
+                </button>
+                <button onclick="showSection('reports')" class="nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-3xl text-left font-medium">
+                    <i class="fa-solid fa-chart-column w-5"></i>
+                    <span>Relatórios</span>
+                </button>
+            </nav>
+
+            <div class="p-4 border-t">
+                <div class="bg-emerald-50 rounded-3xl p-5 text-xs">
+                    <div class="flex items-center justify-between">
+                        <div class="font-medium">Dr. Paulo Roberto</div>
+                        <div class="text-emerald-600">Veterinário</div>
+                    </div>
+                    <button onclick="exportBackup()" 
+                            class="mt-4 w-full bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-100 py-2.5 rounded-3xl text-sm font-medium flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-download"></i> Backup Completo
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col">
+            <!-- Top Bar -->
+            <div class="h-16 bg-white border-b flex items-center px-8 justify-between">
+                <div class="flex items-center gap-4">
+                    <h2 id="page-title" class="text-2xl font-semibold text-gray-800">Dashboard</h2>
+                </div>
+                
+                <div class="flex items-center gap-6">
+                    <div class="relative w-80">
+                        <input id="global-search" type="text" placeholder="Buscar paciente, tutor ou prontuário..." 
+                               class="w-full bg-gray-100 border-0 focus:ring-2 focus:ring-emerald-500 rounded-3xl py-3 px-6 text-sm" 
+                               onkeyup="if(event.key==='Enter') globalSearch()">
+                        <i class="fa-solid fa-magnifying-glass absolute right-6 top-3.5 text-gray-400"></i>
+                    </div>
+                    
+                    <button onclick="newAppointmentQuick()" 
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-3xl flex items-center gap-2 font-medium shadow-sm">
+                        <i class="fa-solid fa-plus"></i>
+                        Novo Agendamento
+                    </button>
+                    
+                    <button onclick="toggleDarkMode()" class="w-10 h-10 flex items-center justify-center rounded-2xl hover:bg-gray-100">
+                        <i id="theme-icon" class="fa-solid fa-moon text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="flex-1 overflow-auto p-8 bg-gray-50" id="main-content">
+                
+                <!-- DASHBOARD -->
+                <div id="dashboard-section">
+                    <div class="grid grid-cols-4 gap-6">
+                        <div class="bg-white rounded-3xl p-6 shadow">
+                            <div class="text-gray-500 text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-calendar-day"></i>
+                                Agendamentos Hoje
+                            </div>
+                            <div id="today-appointments" class="text-6xl font-bold text-emerald-700 mt-3">8</div>
+                            <div class="text-xs text-emerald-600 mt-4">3 confirmados • 2 em espera</div>
+                        </div>
+                        <div class="bg-white rounded-3xl p-6 shadow">
+                            <div class="text-gray-500 text-sm">Pacientes Cadastrados</div>
+                            <div id="total-pets" class="text-6xl font-bold mt-3">142</div>
+                            <div class="text-emerald-600 text-sm mt-4">+11 este mês</div>
+                        </div>
+                        <div class="bg-white rounded-3xl p-6 shadow">
+                            <div class="text-gray-500 text-sm">Faturamento do Mês</div>
+                            <div id="monthly-revenue" class="text-6xl font-bold mt-3">R$ 18.450</div>
+                            <div class="text-emerald-600 text-sm mt-4">↑ 23% vs mês anterior</div>
+                        </div>
+                        <div class="bg-white rounded-3xl p-6 shadow border border-orange-200">
+                            <div class="text-orange-600 text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-bell"></i>
+                                Vacinas Vencendo
+                            </div>
+                            <div id="due-vaccines" class="text-6xl font-bold text-orange-600 mt-3">7</div>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 grid grid-cols-12 gap-6">
+                        <div class="col-span-7 bg-white rounded-3xl p-6 shadow">
+                            <div class="flex justify-between mb-6">
+                                <span class="font-semibold text-lg">Agendamentos da Semana</span>
+                            </div>
+                            <canvas id="appointmentChart" height="110"></canvas>
+                        </div>
+                        
+                        <div class="col-span-5 bg-white rounded-3xl p-6 shadow">
+                            <div class="font-semibold mb-4">Próximos Atendimentos</div>
+                            <div id="next-appointments" class="space-y-4 text-sm"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TUTores -->
+                <div id="clients-section" class="hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-semibold">Tutores</h3>
+                        <button onclick="showAddClientModal()" class="bg-emerald-600 text-white px-6 py-3 rounded-3xl flex items-center gap-2">
+                            <i class="fa-solid fa-plus"></i> Novo Tutor
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-3xl overflow-hidden shadow">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="text-left py-5 px-8">Nome</th>
+                                    <th class="text-left py-5 px-8">Telefone</th>
+                                    <th class="text-left py-5 px-8">E-mail</th>
+                                    <th class="text-right py-5 px-8">Pacientes</th>
+                                    <th class="w-32"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="clients-table" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PACIENTES -->
+                <div id="pets-section" class="hidden">
+                    <div class="flex gap-4 mb-6">
+                        <select id="species-filter" onchange="filterPets()" class="bg-white border border-gray-300 rounded-3xl px-6 py-3">
+                            <option value="">Todas as espécies</option>
+                        </select>
+                        <button onclick="showAddPetModal()" class="bg-emerald-600 text-white px-6 py-3 rounded-3xl flex items-center gap-2">
+                            <i class="fa-solid fa-paw"></i> Novo Paciente
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-6" id="pets-grid"></div>
+                </div>
+
+                <!-- AGENDAMENTOS -->
+                <div id="appointments-section" class="hidden">
+                    <div class="bg-white rounded-3xl p-6 shadow">
+                        <div class="flex justify-between mb-6">
+                            <div class="font-semibold text-lg">Agenda Completa</div>
+                            <button onclick="showAddAppointmentModal()" class="text-emerald-600 font-medium">+ Novo Agendamento</button>
+                        </div>
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="py-5 px-8 text-left">Data / Hora</th>
+                                    <th class="py-5 px-8 text-left">Paciente</th>
+                                    <th class="py-5 px-8 text-left">Tutor</th>
+                                    <th class="py-5 px-8 text-left">Serviço</th>
+                                    <th class="py-5 px-8 text-center">Status</th>
+                                    <th class="w-32"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="appointments-table" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PRONTUÁRIOS -->
+                <div id="records-section" class="hidden">
+                    <div class="max-w-4xl mx-auto bg-white rounded-3xl shadow p-8">
+                        <div class="flex justify-between items-center mb-8">
+                            <h3 class="font-semibold text-2xl">Prontuários Médicos</h3>
+                            <select id="pet-select-record" onchange="loadPetRecord()" class="bg-gray-100 border-0 rounded-3xl px-6 py-3 text-sm"></select>
+                        </div>
+                        <div id="record-content" class="space-y-8">
+                            <!-- preenchido por JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ESTOQUE -->
+                <div id="inventory-section" class="hidden">
+                    <div class="flex justify-between mb-6">
+                        <h3 class="text-xl font-semibold">Estoque de Medicamentos e Insumos</h3>
+                        <button onclick="showAddInventoryModal()" class="bg-emerald-600 text-white px-6 py-3 rounded-3xl flex items-center gap-2">
+                            <i class="fa-solid fa-plus"></i> Novo Item
+                        </button>
+                    </div>
+                    <table class="w-full bg-white rounded-3xl shadow overflow-hidden">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="py-5 px-8 text-left">Item</th>
+                                <th class="py-5 px-8 text-left">Categoria</th>
+                                <th class="py-5 px-8 text-right">Estoque Atual</th>
+                                <th class="py-5 px-8 text-right">Mínimo</th>
+                                <th class="w-40"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-table" class="divide-y"></tbody>
+                    </table>
+                </div>
+
+                <!-- FATURAMENTO -->
+                <div id="billing-section" class="hidden">
+                    <div class="bg-white rounded-3xl shadow p-6">
+                        <div class="font-semibold mb-4">Faturas Emitidas</div>
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="py-5 px-8 text-left">Data</th>
+                                    <th class="py-5 px-8 text-left">Paciente / Serviço</th>
+                                    <th class="py-5 px-8 text-right">Valor</th>
+                                    <th class="py-5 px-8 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="billing-table" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- RELATÓRIOS -->
+                <div id="reports-section" class="hidden">
+                    <div class="grid grid-cols-2 gap-8">
+                        <div class="bg-white rounded-3xl p-8 shadow">
+                            <h4 class="font-semibold mb-6">Faturamento por Mês</h4>
+                            <canvas id="revenueChart" height="180"></canvas>
+                        </div>
+                        <div class="bg-white rounded-3xl p-8 shadow">
+                            <h4 class="font-semibold mb-6">Procedimentos Mais Realizados</h4>
+                            <div id="top-procedures" class="space-y-5"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAIS -->
+    <!-- Modal Tutor -->
+    <div id="client-modal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+        <div class="modal bg-white rounded-3xl w-full max-w-md p-8">
+            <h3 id="client-modal-title" class="text-2xl font-semibold mb-6">Novo Tutor</h3>
+            <div class="space-y-6">
+                <input id="client-name" type="text" placeholder="Nome completo" class="w-full border border-gray-300 rounded-3xl px-5 py-4">
+                <input id="client-phone" type="tel" placeholder="(11) 99999-9999" class="w-full border border-gray-300 rounded-3xl px-5 py-4">
+                <input id="client-email" type="email" placeholder="email@exemplo.com" class="w-full border border-gray-300 rounded-3xl px-5 py-4">
+                <textarea id="client-address" placeholder="Endereço completo" rows="3" class="w-full border border-gray-300 rounded-3xl px-5 py-4"></textarea>
+            </div>
+            <div class="flex gap-4 mt-10">
+                <button onclick="closeClientModal()" class="flex-1 py-4 border border-gray-300 rounded-3xl font-medium">Cancelar</button>
+                <button onclick="saveClient()" id="client-save-btn" class="flex-1 py-4 bg-emerald-600 text-white rounded-3xl font-semibold">Salvar Tutor</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Paciente -->
+    <div id="pet-modal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+        <div class="modal bg-white rounded-3xl w-full max-w-lg p-8">
+            <h3 class="text-2xl font-semibold mb-6">Novo Paciente</h3>
+            <div class="grid grid-cols-2 gap-6">
+                <div class="col-span-2">
+                    <select id="pet-owner" class="w-full border border-gray-300 rounded-3xl px-5 py-4"></select>
+                </div>
+                <input id="pet-name" placeholder="Nome do animal" class="border border-gray-300 rounded-3xl px-5 py-4">
+                <select id="pet-species" class="border border-gray-300 rounded-3xl px-5 py-4">
+                    <option value="">Espécie</option>
+                    <option>Cão</option><option>Gato</option><option>Pássaro</option><option>Coelho</option><option>Hamster</option>
+                </select>
+                <input id="pet-breed" placeholder="Raça" class="border border-gray-300 rounded-3xl px-5 py-4">
+                <input id="pet-birth" type="date" class="border border-gray-300 rounded-3xl px-5 py-4">
+                <select id="pet-gender" class="border border-gray-300 rounded-3xl px-5 py-4">
+                    <option value="">Sexo</option>
+                    <option>Macho</option><option>Fêmea</option>
+                </select>
+                <input id="pet-weight" type="number" step="0.1" placeholder="Peso (kg)" class="border border-gray-300 rounded-3xl px-5 py-4">
+            </div>
+            <div class="flex gap-4 mt-10">
+                <button onclick="closePetModal()" class="flex-1 py-4 border border-gray-300 rounded-3xl font-medium">Cancelar</button>
+                <button onclick="savePet()" class="flex-1 py-4 bg-emerald-600 text-white rounded-3xl font-semibold">Cadastrar Paciente</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Agendamento -->
+    <div id="appointment-modal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+        <div class="modal bg-white rounded-3xl w-full max-w-md p-8">
+            <h3 class="text-2xl font-semibold mb-6">Novo Agendamento</h3>
+            <div class="space-y-6">
+                <input id="appt-date" type="date" class="w-full border border-gray-300 rounded-3xl px-5 py-4">
+                <input id="appt-time" type="time" class="w-full border border-gray-300 rounded-3xl px-5 py-4">
+                <select id="appt-pet" class="w-full border border-gray-300 rounded-3xl px-5 py-4"></select>
+                <select id="appt-service" class="w-full border border-gray-300 rounded-3xl px-5 py-4">
+                    <option>Consulta Geral</option>
+                    <option>Vacinação</option>
+                    <option>Castração</option>
+                    <option>Exame de Sangue</option>
+                    <option>Banho e Tosa</option>
+                </select>
+                <input id="appt-notes" placeholder="Observações" class="w-full border border-gray-300 rounded-3xl px-5 py-4">
+            </div>
+            <div class="flex gap-4 mt-10">
+                <button onclick="closeAppointmentModal()" class="flex-1 py-4 border rounded-3xl">Cancelar</button>
+                <button onclick="saveAppointment()" class="flex-1 py-4 bg-emerald-600 text-white rounded-3xl">Agendar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nova Consulta -->
+    <div id="consult-modal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50">
+        <div class="modal bg-white rounded-3xl w-full max-w-lg p-8 max-h-[90vh] overflow-auto">
+            <h3 class="text-2xl font-semibold mb-6">Nova Consulta</h3>
+            <div id="consult-pet-info" class="mb-6 p-4 bg-gray-50 rounded-3xl"></div>
+            
+            <div class="space-y-6">
+                <textarea id="consult-diagnosis" placeholder="Diagnóstico" rows="3" class="w-full border border-gray-300 rounded-3xl px-5 py-4"></textarea>
+                <textarea id="consult-notes" placeholder="Observações / Tratamento" rows="4" class="w-full border border-gray-300 rounded-3xl px-5 py-4"></textarea>
+                <input id="consult-value" type="number" step="0.01" placeholder="Valor da consulta (R$)" class="w-full border border-gray-300 rounded-3xl px-5 py-4">
+            </div>
+            
+            <div class="flex gap-4 mt-10">
+                <button onclick="closeConsultModal()" class="flex-1 py-4 border rounded-3xl">Cancelar</button>
+                <button onclick="saveConsultation()" class="flex-1 py-4 bg-emerald-600 text-white rounded-3xl">Finalizar Consulta</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ====================== DADOS ======================
+        let clients = JSON.parse(localStorage.getItem('petvet_clients')) || [
+            {id:1, name:"João Silva", phone:"(19) 98765-4321", email:"joao@email.com", address:"Rua das Flores, 123 - Campinas/SP"},
+            {id:2, name:"Maria Oliveira", phone:"(19) 99876-5432", email:"maria@email.com", address:"Av. Brasil, 456"}
+        ];
+        
+        let pets = JSON.parse(localStorage.getItem('petvet_pets')) || [
+            {id:1, ownerId:1, name:"Rex", species:"Cão", breed:"Labrador", birth:"2019-05-12", gender:"Macho", weight:28.5},
+            {id:2, ownerId:1, name:"Luna", species:"Cão", breed:"Poodle", birth:"2022-11-03", gender:"Fêmea", weight:7.2},
+            {id:3, ownerId:2, name:"Mia", species:"Gato", breed:"Siamês", birth:"2021-08-20", gender:"Fêmea", weight:4.1}
+        ];
+        
+        let appointments = JSON.parse(localStorage.getItem('petvet_appointments')) || [
+            {id:1, date:"2026-02-24", time:"09:30", petId:1, service:"Consulta Geral", status:"Confirmado", notes:"Rotina anual"},
+            {id:2, date:"2026-02-24", time:"14:00", petId:3, service:"Vacinação", status:"Em espera", notes:""}
+        ];
+        
+        let consultations = JSON.parse(localStorage.getItem('petvet_consultations')) || [];
+        let inventory = JSON.parse(localStorage.getItem('petvet_inventory')) || [
+            {id:1, name:"Vacina V10", category:"Vacinas", qty:45, min:10, price:89.90},
+            {id:2, name:"Antibiótico Amoxicilina", category:"Medicamentos", qty:12, min:20, price:45.50}
+        ];
+        let invoices = JSON.parse(localStorage.getItem('petvet_invoices')) || [];
+
+        let editingClientId = null;
+        let currentPetForConsult = null;
+
+        // ====================== NAVEGAÇÃO ======================
+        function showSection(section) {
+            document.querySelectorAll('#main-content > div').forEach(div => div.classList.add('hidden'));
+            document.getElementById(section + '-section').classList.remove('hidden');
+            
+            document.getElementById('page-title').textContent = {
+                dashboard: "Dashboard",
+                clients: "Tutores",
+                pets: "Pacientes",
+                appointments: "Agendamentos",
+                records: "Prontuários",
+                inventory: "Estoque",
+                billing: "Faturamento",
+                reports: "Relatórios"
+            }[section];
+
+            // Atualiza conteúdo específico
+            if (section === 'dashboard') renderDashboard();
+            if (section === 'clients') renderClients();
+            if (section === 'pets') renderPets();
+            if (section === 'appointments') renderAppointments();
+            if (section === 'records') renderPetSelect();
+            if (section === 'inventory') renderInventory();
+            if (section === 'billing') renderBilling();
+            if (section === 'reports') renderReports();
+        }
+
+        // ====================== DASHBOARD ======================
+        function renderDashboard() {
+            const today = "2026-02-24"; // simulado
+            const todayAppt = appointments.filter(a => a.date === today).length;
+            document.getElementById('today-appointments').textContent = todayAppt;
+            
+            document.getElementById('total-pets').textContent = pets.length;
+            
+            const totalRevenue = invoices.reduce((sum, i) => sum + (i.value || 0), 0);
+            document.getElementById('monthly-revenue').textContent = "R$ " + totalRevenue.toLocaleString('pt-BR');
+            
+            document.getElementById('due-vaccines').textContent = "7";
+            
+            // Próximos agendamentos
+            const nextHTML = appointments.slice(0, 4).map(ap => {
+                const pet = pets.find(p => p.id === ap.petId) || {name:'-'};
+                return `<div class="flex justify-between items-center border-b pb-4">
+                    <div>
+                        <div class="font-medium">${ap.date} ${ap.time}</div>
+                        <div class="text-sm text-gray-600">${pet.name}</div>
+                    </div>
+                    <div class="text-right">
+                        <span class="px-4 py-1 text-xs bg-emerald-100 text-emerald-700 rounded-3xl">${ap.service}</span>
+                    </div>
+                </div>`;
+            }).join('');
+            document.getElementById('next-appointments').innerHTML = nextHTML || '<p class="text-gray-400">Nenhum agendamento futuro</p>';
+            
+            // Gráfico
+            const ctx = document.getElementById('appointmentChart');
+            if (window.apptChart) window.apptChart.destroy();
+            window.apptChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'],
+                    datasets: [{
+                        label: 'Atendimentos',
+                        data: [12, 19, 8, 15, 22, 7],
+                        backgroundColor: '#10b981'
+                    }]
+                },
+                options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+            });
+        }
+
+        // ====================== TUTores ======================
+        function renderClients() {
+            const tbody = document.getElementById('clients-table');
+            tbody.innerHTML = '';
+            clients.forEach(client => {
+                const petCount = pets.filter(p => p.ownerId === client.id).length;
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50";
+                tr.innerHTML = `
+                    <td class="py-6 px-8 font-medium">${client.name}</td>
+                    <td class="py-6 px-8">${client.phone}</td>
+                    <td class="py-6 px-8">${client.email}</td>
+                    <td class="py-6 px-8 text-right font-semibold">${petCount}</td>
+                    <td class="py-6 px-8 text-right">
+                        <button onclick="viewClientPets(${client.id})" class="text-emerald-600 hover:underline text-sm">Ver pacientes</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function showAddClientModal() {
+            editingClientId = null;
+            document.getElementById('client-modal-title').textContent = "Novo Tutor";
+            document.getElementById('client-name').value = '';
+            document.getElementById('client-phone').value = '';
+            document.getElementById('client-email').value = '';
+            document.getElementById('client-address').value = '';
+            document.getElementById('client-modal').classList.remove('hidden');
+        }
+
+        function closeClientModal() {
+            document.getElementById('client-modal').classList.add('hidden');
+        }
+
+        function saveClient() {
+            const name = document.getElementById('client-name').value.trim();
+            if (!name) return alert("Nome é obrigatório");
+            
+            if (editingClientId) {
+                const c = clients.find(x => x.id === editingClientId);
+                c.name = name;
+                c.phone = document.getElementById('client-phone').value;
+                c.email = document.getElementById('client-email').value;
+                c.address = document.getElementById('client-address').value;
+            } else {
+                clients.push({
+                    id: Date.now(),
+                    name: name,
+                    phone: document.getElementById('client-phone').value,
+                    email: document.getElementById('client-email').value,
+                    address: document.getElementById('client-address').value
+                });
+            }
+            saveAll();
+            closeClientModal();
+            renderClients();
+        }
+
+        function viewClientPets(clientId) {
+            const clientPets = pets.filter(p => p.ownerId === clientId);
+            let msg = `Pacientes de ${clients.find(c=>c.id===clientId).name}:\n\n`;
+            clientPets.forEach(p => msg += `• ${p.name} (${p.species})\n`);
+            alert(msg || "Nenhum paciente cadastrado");
+        }
+
+        // ====================== PACIENTES ======================
+        function renderPets(filtered = null) {
+            const container = document.getElementById('pets-grid');
+            container.innerHTML = '';
+            (filtered || pets).forEach(pet => {
+                const owner = clients.find(c => c.id === pet.ownerId) || {name:'Sem tutor'};
+                const card = document.createElement('div');
+                card.className = "pet-card bg-white rounded-3xl shadow p-6";
+                card.innerHTML = `
+                    <div class="flex justify-between">
+                        <div class="text-5xl">🐾</div>
+                        <div class="text-right">
+                            <div class="text-xs bg-emerald-100 text-emerald-700 px-3 py-1 rounded-3xl inline-block">${pet.species}</div>
+                        </div>
+                    </div>
+                    <div class="mt-6 font-semibold text-2xl">${pet.name}</div>
+                    <div class="text-gray-500">${pet.breed} • ${pet.gender}</div>
+                    <div class="mt-8 text-sm">
+                        <div>Tutor: <span class="font-medium">${owner.name}</span></div>
+                        <div>Peso: ${pet.weight} kg</div>
+                    </div>
+                    <div class="mt-6 flex gap-3">
+                        <button onclick="openConsultForPet(${pet.id})" class="flex-1 py-3 text-sm bg-emerald-600 text-white rounded-3xl">Nova Consulta</button>
+                        <button onclick="deletePet(${pet.id})" class="flex-1 py-3 text-sm border border-red-200 text-red-600 rounded-3xl">Excluir</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function filterPets() {
+            const species = document.getElementById('species-filter').value;
+            let filtered = pets;
+            if (species) filtered = pets.filter(p => p.species === species);
+            renderPets(filtered);
+        }
+
+        function showAddPetModal() {
+            const select = document.getElementById('pet-owner');
+            select.innerHTML = '<option value="">Selecione o tutor</option>';
+            clients.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = c.name;
+                select.appendChild(opt);
+            });
+            document.getElementById('pet-modal').classList.remove('hidden');
+        }
+
+        function closePetModal() {
+            document.getElementById('pet-modal').classList.add('hidden');
+        }
+
+        function savePet() {
+            const ownerId = parseInt(document.getElementById('pet-owner').value);
+            if (!ownerId) return alert("Selecione um tutor");
+            
+            pets.push({
+                id: Date.now(),
+                ownerId: ownerId,
+                name: document.getElementById('pet-name').value || "Sem nome",
+                species: document.getElementById('pet-species').value,
+                breed: document.getElementById('pet-breed').value,
+                birth: document.getElementById('pet-birth').value,
+                gender: document.getElementById('pet-gender').value,
+                weight: parseFloat(document.getElementById('pet-weight').value) || 0
+            });
+            saveAll();
+            closePetModal();
+            renderPets();
+        }
+
+        function deletePet(id) {
+            if (confirm("Excluir paciente permanentemente?")) {
+                pets = pets.filter(p => p.id !== id);
+                saveAll();
+                renderPets();
+            }
+        }
+
+        function openConsultForPet(petId) {
+            currentPetForConsult = petId;
+            const pet = pets.find(p => p.id === petId);
+            document.getElementById('consult-pet-info').innerHTML = `
+                <div class="flex items-center gap-4">
+                    <div class="text-4xl">🐾</div>
+                    <div>
+                        <div class="font-semibold">${pet.name}</div>
+                        <div class="text-sm text-gray-500">${pet.species} • ${pet.breed}</div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('consult-modal').classList.remove('hidden');
+        }
+
+        // ====================== AGENDAMENTOS ======================
+        function renderAppointments() {
+            const tbody = document.getElementById('appointments-table');
+            tbody.innerHTML = '';
+            appointments.sort((a,b) => a.date + a.time > b.date + b.time ? 1 : -1).forEach(ap => {
+                const pet = pets.find(p => p.id === ap.petId) || {name:'-'};
+                const client = clients.find(c => c.id === (pet ? pet.ownerId : 0)) || {name:'-'};
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-6 px-8">${ap.date} <span class="font-mono">${ap.time}</span></td>
+                    <td class="py-6 px-8 font-medium">${pet.name}</td>
+                    <td class="py-6 px-8">${client.name}</td>
+                    <td class="py-6 px-8">${ap.service}</td>
+                    <td class="py-6 px-8 text-center">
+                        <span class="px-5 py-1 text-xs rounded-3xl ${ap.status === 'Confirmado' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                            ${ap.status}
+                        </span>
+                    </td>
+                    <td class="py-6 px-8">
+                        <button onclick="deleteAppointment(${ap.id})" class="text-red-500 text-xs">Cancelar</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function showAddAppointmentModal() {
+            const select = document.getElementById('appt-pet');
+            select.innerHTML = '';
+            pets.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = `${p.name} (${clients.find(c=>c.id===p.ownerId)?.name || ''})`;
+                select.appendChild(opt);
+            });
+            document.getElementById('appt-date').value = "2026-02-25";
+            document.getElementById('appt-time').value = "10:00";
+            document.getElementById('appointment-modal').classList.remove('hidden');
+        }
+
+        function closeAppointmentModal() {
+            document.getElementById('appointment-modal').classList.add('hidden');
+        }
+
+        function saveAppointment() {
+            appointments.push({
+                id: Date.now(),
+                date: document.getElementById('appt-date').value,
+                time: document.getElementById('appt-time').value,
+                petId: parseInt(document.getElementById('appt-pet').value),
+                service: document.getElementById('appt-service').value,
+                status: "Confirmado",
+                notes: document.getElementById('appt-notes').value
+            });
+            saveAll();
+            closeAppointmentModal();
+            renderAppointments();
+            if (!document.getElementById('dashboard-section').classList.contains('hidden')) renderDashboard();
+        }
+
+        function deleteAppointment(id) {
+            if (confirm("Cancelar agendamento?")) {
+                appointments = appointments.filter(a => a.id !== id);
+                saveAll();
+                renderAppointments();
+            }
+        }
+
+        function newAppointmentQuick() {
+            showSection('appointments');
+            setTimeout(() => showAddAppointmentModal(), 300);
+        }
+
+        // ====================== PRONTUÁRIOS ======================
+        function renderPetSelect() {
+            const select = document.getElementById('pet-select-record');
+            select.innerHTML = '<option value="">Selecione um paciente...</option>';
+            pets.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = `${p.name} - ${p.species}`;
+                select.appendChild(opt);
+            });
+            document.getElementById('record-content').innerHTML = '<p class="text-gray-400 text-center py-20">Selecione um paciente para ver o histórico médico</p>';
+        }
+
+        function loadPetRecord() {
+            const petId = parseInt(document.getElementById('pet-select-record').value);
+            if (!petId) return;
+            const pet = pets.find(p => p.id === petId);
+            const petConsults = consultations.filter(c => c.petId === petId).sort((a,b) => b.date.localeCompare(a.date));
+            
+            let html = `<div class="text-2xl font-semibold mb-2">${pet.name}</div>`;
+            html += `<div class="text-emerald-600">${pet.species} • ${pet.breed}</div>`;
+            
+            if (petConsults.length === 0) {
+                html += `<div class="mt-12 text-center text-gray-400">Nenhuma consulta registrada ainda</div>`;
+            } else {
+                html += `<div class="mt-8 space-y-8">`;
+                petConsults.forEach(cons => {
+                    html += `
+                        <div class="border-l-4 border-emerald-500 pl-6">
+                            <div class="flex justify-between">
+                                <div class="font-medium">${new Date(cons.date).toLocaleDateString('pt-BR')}</div>
+                                <div class="text-emerald-600 font-semibold">R$ ${cons.value || 0}</div>
+                            </div>
+                            <div class="mt-2 text-gray-700">${cons.diagnosis}</div>
+                            <div class="text-sm text-gray-500 mt-1">${cons.notes}</div>
+                        </div>
+                    `;
+                });
+                html += `</div>`;
+            }
+            document.getElementById('record-content').innerHTML = html;
+        }
+
+        function saveConsultation() {
+            if (!currentPetForConsult) return;
+            consultations.push({
+                id: Date.now(),
+                petId: currentPetForConsult,
+                date: new Date().toISOString().split('T')[0],
+                diagnosis: document.getElementById('consult-diagnosis').value,
+                notes: document.getElementById('consult-notes').value,
+                value: parseFloat(document.getElementById('consult-value').value) || 150
+            });
+            
+            // Gera fatura automática
+            invoices.push({
+                id: Date.now(),
+                date: new Date().toISOString().split('T')[0],
+                petId: currentPetForConsult,
+                description: "Consulta Veterinária",
+                value: parseFloat(document.getElementById('consult-value').value) || 150,
+                status: "Pago"
+            });
+            
+            saveAll();
+            closeConsultModal();
+            alert("Consulta finalizada e fatura gerada!");
+            if (document.getElementById('records-section').classList.contains('hidden') === false) loadPetRecord();
+        }
+
+        function closeConsultModal() {
+            document.getElementById('consult-modal').classList.add('hidden');
+        }
+
+        // ====================== ESTOQUE ======================
+        function renderInventory() {
+            const tbody = document.getElementById('inventory-table');
+            tbody.innerHTML = '';
+            inventory.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = item.qty < item.min ? 'bg-orange-50' : '';
+                tr.innerHTML = `
+                    <td class="py-6 px-8 font-medium">${item.name}</td>
+                    <td class="py-6 px-8">${item.category}</td>
+                    <td class="py-6 px-8 text-right font-semibold ${item.qty < item.min ? 'text-orange-600' : ''}">${item.qty}</td>
+                    <td class="py-6 px-8 text-right">${item.min}</td>
+                    <td class="py-6 px-8 text-right text-sm">R$ ${item.price}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function showAddInventoryModal() {
+            const name = prompt("Nome do medicamento/insumo:");
+            if (!name) return;
+            inventory.push({
+                id: Date.now(),
+                name: name,
+                category: prompt("Categoria (Vacinas, Medicamentos, etc):") || "Outros",
+                qty: parseInt(prompt("Quantidade inicial:")) || 0,
+                min: parseInt(prompt("Estoque mínimo:")) || 5,
+                price: parseFloat(prompt("Preço unitário:")) || 0
+            });
+            saveAll();
+            renderInventory();
+        }
+
+        // ====================== FATURAMENTO ======================
+        function renderBilling() {
+            const tbody = document.getElementById('billing-table');
+            tbody.innerHTML = '';
+            invoices.forEach(inv => {
+                const pet = pets.find(p => p.id === inv.petId) || {name:'-'};
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-6 px-8">${inv.date}</td>
+                    <td class="py-6 px-8">${pet.name} - ${inv.description}</td>
+                    <td class="py-6 px-8 text-right font-semibold">R$ ${inv.value}</td>
+                    <td class="py-6 px-8 text-center">
+                        <span class="px-6 py-1 bg-green-100 text-green-700 text-xs rounded-3xl">${inv.status}</span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ====================== RELATÓRIOS ======================
+        function renderReports() {
+            const ctx = document.getElementById('revenueChart');
+            if (window.revChart) window.revChart.destroy();
+            window.revChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan','Fev','Mar','Abr','Mai','Jun'],
+                    datasets: [{ label: 'Faturamento', data: [8500,12400,9800,15600,18900,18450], borderColor: '#10b981', tension: 0.4 }]
+                }
+            });
+            
+            const top = [
+                {name:"Consulta Geral", qty:42},
+                {name:"Vacinação", qty:28},
+                {name:"Exame Laboratorial", qty:19}
+            ];
+            let html = '';
+            top.forEach((t,i) => {
+                html += `<div class="flex justify-between items-center">
+                    <div class="flex items-center gap-4">
+                        <span class="text-2xl font-bold text-emerald-200">${i+1}</span>
+                        <span>${t.name}</span>
+                    </div>
+                    <span class="font-semibold">${t.qty} atendimentos</span>
+                </div>`;
+            });
+            document.getElementById('top-procedures').innerHTML = html;
+        }
+
+        // ====================== BUSCA GLOBAL ======================
+        function globalSearch() {
+            const term = document.getElementById('global-search').value.toLowerCase().trim();
+            if (!term) return;
+            
+            const foundPet = pets.find(p => p.name.toLowerCase().includes(term));
+            if (foundPet) {
+                showSection('pets');
+                // poderia filtrar mas por simplicidade mostra todos
+                alert(`Paciente encontrado: ${foundPet.name}`);
+                return;
+            }
+            alert("Nenhum resultado encontrado para: " + term);
+        }
+
+        // ====================== BACKUP ======================
+        function exportBackup() {
+            const data = {clients, pets, appointments, consultations, inventory, invoices, date: new Date()};
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: "application/json"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `petvet_backup_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+        }
+
+        // ====================== SALVAR ======================
+        function saveAll() {
+            localStorage.setItem('petvet_clients', JSON.stringify(clients));
+            localStorage.setItem('petvet_pets', JSON.stringify(pets));
+            localStorage.setItem('petvet_appointments', JSON.stringify(appointments));
+            localStorage.setItem('petvet_consultations', JSON.stringify(consultations));
+            localStorage.setItem('petvet_inventory', JSON.stringify(inventory));
+            localStorage.setItem('petvet_invoices', JSON.stringify(invoices));
+        }
+
+        // ====================== TEMA ======================
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            const icon = document.getElementById('theme-icon');
+            icon.classList.toggle('fa-moon');
+            icon.classList.toggle('fa-sun');
+        }
+
+        // ====================== INICIALIZAÇÃO ======================
+        function init() {
+            // Preenche filtro de espécies
+            const speciesSet = new Set(pets.map(p => p.species));
+            const filterSelect = document.getElementById('species-filter');
+            speciesSet.forEach(sp => {
+                const opt = document.createElement('option');
+                opt.value = sp;
+                opt.textContent = sp;
+                filterSelect.appendChild(opt);
+            });
+            
+            showSection('dashboard');
+            
+            // Demo data extra se vazio
+            if (invoices.length === 0) {
+                invoices = [{id:1, date:"2026-02-20", petId:1, description:"Consulta + Vacina", value:320, status:"Pago"}];
+                saveAll();
+            }
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

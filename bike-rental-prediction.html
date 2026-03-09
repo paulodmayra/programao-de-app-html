@@ -1,0 +1,1569 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>Bike Rental Prediction • Deep Learning</title>
+  <meta name="description" content="Landing page para o projeto Bike Rental Prediction com Deep Learning: pipeline, dados, métricas, demo e resultados." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg0:#07090f;
+      --bg1:#0b1020;
+      --panel: rgba(255,255,255,.06);
+      --panel2: rgba(255,255,255,.085);
+      --stroke: rgba(255,255,255,.12);
+      --stroke2: rgba(255,255,255,.18);
+      --text: rgba(255,255,255,.9);
+      --muted: rgba(255,255,255,.68);
+      --faint: rgba(255,255,255,.52);
+
+      --mint:#2ff2c2;
+      --acid:#c9ff4d;
+      --cyan:#57d7ff;
+      --violet:#9d7bff;
+      --ember:#ff6a4d;
+
+      --shadow: 0 16px 60px rgba(0,0,0,.52);
+      --shadow2: 0 12px 40px rgba(0,0,0,.42);
+      --radius-xl: 28px;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+
+      --max: 1180px;
+
+      --h1: clamp(2.3rem, 4.2vw + 1rem, 4.4rem);
+      --h2: clamp(1.6rem, 2.2vw + 1rem, 2.6rem);
+      --h3: clamp(1.1rem, 1.2vw + .9rem, 1.5rem);
+      --body: clamp(1.02rem, .35vw + .95rem, 1.12rem);
+      --small: .95rem;
+
+      --ease: cubic-bezier(.2,.8,.2,1);
+    }
+
+    *{ box-sizing: border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: "Space Grotesk", system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 18% 8%, rgba(87,215,255,.12), transparent 60%),
+        radial-gradient(1000px 700px at 82% 16%, rgba(157,123,255,.12), transparent 62%),
+        radial-gradient(900px 700px at 68% 88%, rgba(47,242,194,.11), transparent 60%),
+        radial-gradient(700px 520px at 16% 86%, rgba(255,106,77,.08), transparent 62%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+      letter-spacing: .01em;
+    }
+
+    a{ color: inherit; text-decoration: none; }
+    button, input, select { font: inherit; color: inherit; }
+    ::selection{ background: rgba(201,255,77,.28); }
+
+    /* Subtle noise overlay */
+    .noise{
+      pointer-events:none;
+      position: fixed;
+      inset: 0;
+      opacity: .08;
+      mix-blend-mode: overlay;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+      z-index: 0;
+    }
+
+    .wrap{
+      position: relative;
+      z-index: 1;
+      width: min(var(--max), calc(100% - 2rem));
+      margin-inline: auto;
+    }
+
+    /* Top nav */
+    header{
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(16px);
+      background: linear-gradient(180deg, rgba(7,9,15,.72), rgba(7,9,15,.35));
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .nav{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 1rem;
+      padding: .9rem 0;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap: .85rem;
+      min-width: 220px;
+    }
+    .mark{
+      width: 44px; height: 44px;
+      border-radius: 14px;
+      background:
+        radial-gradient(14px 14px at 30% 30%, rgba(255,255,255,.22), transparent 65%),
+        conic-gradient(from 210deg, rgba(47,242,194,.85), rgba(87,215,255,.8), rgba(157,123,255,.85), rgba(201,255,77,.8), rgba(47,242,194,.85));
+      box-shadow: 0 10px 26px rgba(0,0,0,.35);
+      position: relative;
+      overflow: hidden;
+    }
+    .mark::after{
+      content:"";
+      position:absolute; inset:-40%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.25), transparent 55%);
+      transform: rotate(18deg);
+    }
+    .brand strong{
+      font-weight: 700;
+      letter-spacing: .02em;
+      line-height: 1.05;
+      display:block;
+      font-size: 1.02rem;
+    }
+    .brand span{
+      color: var(--muted);
+      font-size: .92rem;
+      display:block;
+      margin-top: .12rem;
+    }
+
+    .links{
+      display:none;
+      gap: 1.1rem;
+      align-items:center;
+      color: var(--muted);
+      font-size: .98rem;
+    }
+    .links a{
+      padding: .5rem .6rem;
+      border-radius: 12px;
+      transition: transform .2s var(--ease), background .2s var(--ease), color .2s var(--ease);
+    }
+    .links a:hover{
+      background: rgba(255,255,255,.06);
+      color: rgba(255,255,255,.86);
+      transform: translateY(-1px);
+    }
+
+    .nav-actions{
+      display:flex;
+      align-items:center;
+      gap: .7rem;
+    }
+
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap: .55rem;
+      padding: .72rem .95rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      cursor:pointer;
+      transition: transform .2s var(--ease), background .2s var(--ease), border-color .2s var(--ease);
+      box-shadow: 0 10px 22px rgba(0,0,0,.22);
+      user-select:none;
+      white-space:nowrap;
+    }
+    .btn:hover{
+      transform: translateY(-1px);
+      border-color: rgba(255,255,255,.22);
+      background: rgba(255,255,255,.085);
+    }
+    .btn:active{ transform: translateY(1px) scale(.99); }
+
+    .btn.primary{
+      border-color: rgba(47,242,194,.35);
+      background:
+        radial-gradient(120px 80px at 20% 20%, rgba(255,255,255,.18), transparent 60%),
+        linear-gradient(135deg, rgba(47,242,194,.22), rgba(87,215,255,.16), rgba(157,123,255,.12));
+    }
+    .btn.primary:hover{
+      border-color: rgba(201,255,77,.35);
+      background:
+        radial-gradient(120px 80px at 20% 20%, rgba(255,255,255,.2), transparent 60%),
+        linear-gradient(135deg, rgba(201,255,77,.2), rgba(47,242,194,.16), rgba(87,215,255,.14));
+    }
+
+    .icon{
+      width: 16px; height: 16px; flex: 0 0 16px;
+      display:inline-block;
+    }
+
+    .menu{
+      display:inline-flex;
+      width: 44px; height: 44px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.05);
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      transition: transform .2s var(--ease), background .2s var(--ease), border-color .2s var(--ease);
+    }
+    .menu:hover{ background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.22); transform: translateY(-1px); }
+    .menu:active{ transform: translateY(1px) scale(.99); }
+
+    /* Mobile drawer */
+    .drawer{
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.46);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .22s var(--ease);
+      z-index: 60;
+    }
+    .drawer.open{ opacity: 1; pointer-events:auto; }
+    .drawer-panel{
+      position:absolute;
+      top: 0; right: 0;
+      height: 100%;
+      width: min(420px, calc(100% - 2.2rem));
+      background:
+        radial-gradient(800px 520px at 10% 10%, rgba(87,215,255,.12), transparent 60%),
+        radial-gradient(700px 520px at 90% 30%, rgba(157,123,255,.12), transparent 60%),
+        linear-gradient(180deg, rgba(11,16,32,.92), rgba(7,9,15,.96));
+      border-left: 1px solid rgba(255,255,255,.12);
+      box-shadow: var(--shadow);
+      transform: translateX(14px);
+      opacity: 0;
+      transition: transform .22s var(--ease), opacity .22s var(--ease);
+      padding: 1rem;
+      display:flex;
+      flex-direction:column;
+      gap: 1rem;
+    }
+    .drawer.open .drawer-panel{ transform: translateX(0); opacity: 1; }
+    .drawer-head{
+      display:flex; align-items:center; justify-content:space-between;
+      padding: .2rem .1rem .6rem;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+    .drawer-nav{
+      display:flex; flex-direction:column;
+      gap: .35rem;
+      padding-top: .2rem;
+    }
+    .drawer-nav a{
+      padding: .85rem .85rem;
+      border-radius: 14px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.08);
+      color: rgba(255,255,255,.86);
+      transition: transform .2s var(--ease), background .2s var(--ease), border-color .2s var(--ease);
+    }
+    .drawer-nav a:hover{
+      transform: translateX(-2px);
+      background: rgba(255,255,255,.07);
+      border-color: rgba(255,255,255,.14);
+    }
+    .drawer-foot{
+      margin-top:auto;
+      color: var(--muted);
+      font-size: .95rem;
+      border-top: 1px solid rgba(255,255,255,.1);
+      padding-top: .9rem;
+      line-height: 1.5;
+    }
+
+    /* Hero */
+    main{ padding-bottom: 4.5rem; }
+    .hero{
+      padding: clamp(2.2rem, 4.2vw, 4rem) 0 1.4rem;
+    }
+
+    .hero-grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 1.4rem;
+      align-items: start;
+    }
+
+    .kicker{
+      display:inline-flex;
+      align-items:center;
+      gap: .55rem;
+      padding: .46rem .7rem;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.05);
+      border-radius: 999px;
+      color: rgba(255,255,255,.78);
+      font-size: .92rem;
+      width: fit-content;
+    }
+    .dot{
+      width: 9px; height: 9px; border-radius: 999px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.35), transparent 55%), var(--mint);
+      box-shadow: 0 0 0 4px rgba(47,242,194,.12);
+    }
+
+    h1,h2,h3{
+      font-family: "Fraunces", serif;
+      letter-spacing: -.02em;
+      margin: 0;
+    }
+    h1{
+      font-size: var(--h1);
+      line-height: 1.02;
+      margin-top: .9rem;
+    }
+    .hero p{
+      font-size: var(--body);
+      color: var(--muted);
+      line-height: 1.65;
+      margin: 1rem 0 0;
+      max-width: 66ch;
+    }
+
+    .hero-actions{
+      display:flex;
+      flex-wrap: wrap;
+      gap: .8rem;
+      margin-top: 1.3rem;
+      align-items:center;
+    }
+
+    .meta-row{
+      display:flex;
+      flex-wrap: wrap;
+      gap: .6rem;
+      margin-top: 1.2rem;
+      color: var(--faint);
+      font-size: .95rem;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap: .5rem;
+      padding: .55rem .75rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+    }
+    .pill b{ color: rgba(255,255,255,.78); font-weight: 600; }
+
+    /* Right visual: "forecast console" */
+    .console{
+      border-radius: var(--radius-xl);
+      background:
+        radial-gradient(900px 420px at 20% 20%, rgba(87,215,255,.12), transparent 60%),
+        radial-gradient(700px 420px at 90% 20%, rgba(201,255,77,.08), transparent 60%),
+        radial-gradient(900px 520px at 60% 120%, rgba(47,242,194,.12), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+      min-height: 420px;
+      padding: 1rem;
+    }
+    .console::before{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      background:
+        linear-gradient(90deg, rgba(47,242,194,.0), rgba(47,242,194,.10), rgba(47,242,194,.0)),
+        linear-gradient(180deg, rgba(157,123,255,.08), transparent 40%, rgba(87,215,255,.06));
+      opacity: .6;
+      pointer-events:none;
+      mask: radial-gradient(70% 60% at 60% 40%, #000 55%, transparent 100%);
+    }
+
+    .console-top{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 1rem;
+      padding: .4rem .4rem .9rem;
+    }
+    .lights{
+      display:flex; gap:.45rem; align-items:center;
+    }
+    .light{
+      width: 10px; height: 10px; border-radius: 999px;
+      background: rgba(255,255,255,.16);
+      border: 1px solid rgba(255,255,255,.16);
+    }
+    .light:nth-child(1){ background: rgba(255,106,77,.65); border-color: rgba(255,106,77,.35); }
+    .light:nth-child(2){ background: rgba(201,255,77,.55); border-color: rgba(201,255,77,.25); }
+    .light:nth-child(3){ background: rgba(47,242,194,.55); border-color: rgba(47,242,194,.25); }
+
+    .console-title{
+      color: rgba(255,255,255,.82);
+      font-size: .95rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .console-grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: .9rem;
+      padding: .4rem;
+    }
+
+    .panel{
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(255,255,255,.1);
+      background: rgba(0,0,0,.18);
+      box-shadow: 0 10px 26px rgba(0,0,0,.25);
+      overflow:hidden;
+    }
+
+    .panel-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: .8rem;
+      padding: .9rem 1rem;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+    }
+    .panel-head h3{
+      font-size: 1.05rem;
+      font-family: "Space Grotesk", sans-serif;
+      letter-spacing: .02em;
+      font-weight: 650;
+    }
+    .badge{
+      font-size: .85rem;
+      color: rgba(255,255,255,.78);
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.05);
+      padding: .35rem .55rem;
+      border-radius: 999px;
+      white-space:nowrap;
+    }
+
+    .panel-body{
+      padding: 1rem;
+    }
+
+    .mini-grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .9rem;
+      align-items: start;
+    }
+
+    .stat{
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.1);
+      background: rgba(255,255,255,.04);
+      padding: .85rem .85rem .8rem;
+      position:relative;
+      overflow:hidden;
+    }
+    .stat::after{
+      content:"";
+      position:absolute;
+      inset:-1px;
+      background:
+        radial-gradient(180px 90px at 20% 10%, rgba(87,215,255,.14), transparent 60%),
+        radial-gradient(180px 90px at 90% 70%, rgba(47,242,194,.12), transparent 60%);
+      opacity: .7;
+      pointer-events:none;
+      mask: linear-gradient(#000, transparent 85%);
+    }
+    .stat .label{ color: var(--muted); font-size: .9rem; position:relative; }
+    .stat .value{
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: .45rem;
+      position:relative;
+    }
+    .stat .value small{
+      font-size: .85rem;
+      color: rgba(255,255,255,.72);
+      font-weight: 600;
+      letter-spacing: .02em;
+      margin-left: .35rem;
+    }
+
+    .spark{
+      margin-top: .7rem;
+      height: 44px;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.10);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      overflow:hidden;
+      position: relative;
+    }
+    .spark svg{
+      width: 100%; height: 100%;
+      display:block;
+    }
+
+    /* Form */
+    .form{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: .75rem;
+    }
+    .row2{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: .75rem;
+    }
+    .field label{
+      display:flex;
+      justify-content:space-between;
+      gap: .75rem;
+      color: rgba(255,255,255,.78);
+      font-size: .92rem;
+      margin-bottom: .35rem;
+    }
+    .hint{ color: rgba(255,255,255,.55); font-size: .88rem; }
+
+    input[type="range"]{
+      width: 100%;
+      accent-color: var(--mint);
+    }
+    .select, .text{
+      width:100%;
+      padding: .78rem .85rem;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.18);
+      color: rgba(255,255,255,.9);
+      outline: none;
+      transition: border-color .2s var(--ease), transform .2s var(--ease), background .2s var(--ease);
+    }
+    .select:focus, .text:focus{
+      border-color: rgba(47,242,194,.35);
+      background: rgba(0,0,0,.25);
+    }
+
+    .predict{
+      display:flex;
+      flex-wrap: wrap;
+      gap: .8rem;
+      align-items:center;
+      margin-top: .35rem;
+    }
+    .result{
+      flex: 1 1 220px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.05);
+      padding: .85rem .9rem;
+      min-width: 220px;
+    }
+    .result .big{
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -.01em;
+      margin-top: .2rem;
+    }
+    .result .sub{ color: var(--muted); font-size: .95rem; line-height: 1.35; }
+    .result .big span{
+      font-size: .95rem;
+      font-weight: 650;
+      color: rgba(255,255,255,.72);
+      margin-left: .35rem;
+      letter-spacing: .02em;
+    }
+
+    /* Sections */
+    section{
+      padding: 2.6rem 0;
+    }
+    .section-head{
+      display:flex;
+      flex-direction:column;
+      gap: .65rem;
+      margin-bottom: 1.25rem;
+    }
+    .section-head h2{
+      font-size: var(--h2);
+      line-height: 1.08;
+    }
+    .section-head p{
+      margin:0;
+      color: var(--muted);
+      font-size: var(--body);
+      line-height: 1.65;
+      max-width: 70ch;
+    }
+
+    /* Bento layout (no repetitive cards) */
+    .bento{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: .95rem;
+    }
+
+    .tile{
+      border-radius: var(--radius-xl);
+      border: 1px solid rgba(255,255,255,.12);
+      background:
+        radial-gradient(900px 420px at 10% 10%, rgba(255,255,255,.08), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.03));
+      box-shadow: var(--shadow2);
+      padding: 1.1rem 1.1rem 1.15rem;
+      position: relative;
+      overflow:hidden;
+    }
+
+    .tile::before{
+      content:"";
+      position:absolute;
+      inset:-1px;
+      background:
+        radial-gradient(300px 200px at 16% 18%, rgba(87,215,255,.16), transparent 62%),
+        radial-gradient(280px 200px at 84% 76%, rgba(201,255,77,.10), transparent 60%),
+        radial-gradient(260px 200px at 70% 10%, rgba(157,123,255,.12), transparent 60%);
+      opacity: .75;
+      pointer-events:none;
+      mask: linear-gradient(#000, transparent 85%);
+    }
+
+    .tile h3{
+      font-family: "Space Grotesk", sans-serif;
+      font-size: var(--h3);
+      letter-spacing: .01em;
+      font-weight: 700;
+      margin-bottom: .5rem;
+      position:relative;
+    }
+    .tile p{
+      margin:0;
+      color: var(--muted);
+      line-height: 1.65;
+      position:relative;
+      font-size: var(--body);
+    }
+    .tile .list{
+      margin: .85rem 0 0;
+      padding: 0;
+      list-style: none;
+      display:grid;
+      gap: .55rem;
+      position:relative;
+    }
+    .tile .list li{
+      display:flex;
+      gap: .6rem;
+      align-items:flex-start;
+      color: rgba(255,255,255,.76);
+      line-height: 1.45;
+      font-size: 1.02rem;
+    }
+    .check{
+      width: 18px; height: 18px;
+      border-radius: 6px;
+      background: rgba(47,242,194,.14);
+      border: 1px solid rgba(47,242,194,.28);
+      box-shadow: 0 10px 24px rgba(0,0,0,.25);
+      margin-top: .12rem;
+      flex: 0 0 18px;
+      position: relative;
+    }
+    .check::after{
+      content:"";
+      position:absolute;
+      left: 5px; top: 2px;
+      width: 6px; height: 10px;
+      border-right: 2px solid rgba(255,255,255,.82);
+      border-bottom: 2px solid rgba(255,255,255,.82);
+      transform: rotate(40deg);
+      opacity: .8;
+    }
+
+    /* Timeline */
+    .timeline{
+      border-radius: var(--radius-xl);
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      box-shadow: var(--shadow2);
+      overflow:hidden;
+    }
+    .tl-row{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: .5rem;
+      padding: 1.1rem 1.1rem;
+      border-top: 1px solid rgba(255,255,255,.1);
+      position:relative;
+    }
+    .tl-row:first-child{ border-top:none; }
+    .tl-row::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:
+        radial-gradient(420px 150px at 15% 30%, rgba(87,215,255,.12), transparent 60%),
+        radial-gradient(380px 150px at 85% 70%, rgba(47,242,194,.10), transparent 60%);
+      opacity: .7;
+      pointer-events:none;
+      mask: linear-gradient(#000, transparent 92%);
+    }
+    .tl-top{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap: 1rem;
+      position:relative;
+    }
+    .tl-top strong{
+      font-size: 1.05rem;
+      letter-spacing: .01em;
+    }
+    .tl-top span{
+      color: var(--faint);
+      font-size: .95rem;
+      white-space:nowrap;
+    }
+    .tl-row p{
+      margin:0;
+      color: var(--muted);
+      line-height: 1.65;
+      position:relative;
+    }
+
+    /* Footer */
+    footer{
+      padding: 2.5rem 0 3rem;
+      border-top: 1px solid rgba(255,255,255,.10);
+      background: linear-gradient(180deg, transparent, rgba(0,0,0,.18));
+    }
+    .footer-grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 1.2rem;
+      align-items:start;
+    }
+    .fine{
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: .98rem;
+      margin: .6rem 0 0;
+      max-width: 62ch;
+    }
+    .footer-links{
+      display:flex;
+      flex-wrap: wrap;
+      gap: .6rem;
+      justify-content:flex-start;
+    }
+
+    .tag{
+      padding: .55rem .7rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      color: rgba(255,255,255,.78);
+      font-size: .95rem;
+      transition: transform .2s var(--ease), background .2s var(--ease), border-color .2s var(--ease);
+    }
+    .tag:hover{
+      transform: translateY(-1px);
+      background: rgba(255,255,255,.07);
+      border-color: rgba(255,255,255,.18);
+    }
+
+    /* Reveal animations */
+    .reveal{
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity .7s var(--ease), transform .7s var(--ease);
+    }
+    .reveal.in{
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .stagger > *{ opacity:0; transform: translateY(10px); }
+    .stagger.in > *{
+      opacity:1; transform: translateY(0);
+      transition: opacity .7s var(--ease), transform .7s var(--ease);
+    }
+    .stagger.in > *:nth-child(1){ transition-delay: .05s; }
+    .stagger.in > *:nth-child(2){ transition-delay: .12s; }
+    .stagger.in > *:nth-child(3){ transition-delay: .19s; }
+    .stagger.in > *:nth-child(4){ transition-delay: .26s; }
+    .stagger.in > *:nth-child(5){ transition-delay: .33s; }
+
+    /* Responsive */
+    @media (min-width: 860px){
+      .links{ display:flex; }
+      .menu{ display:none; }
+      .hero-grid{
+        grid-template-columns: 1.12fr .88fr;
+        gap: 1.2rem;
+        align-items: stretch;
+      }
+      .console{ min-height: 520px; padding: 1.1rem; }
+      .console-grid{ grid-template-columns: 1fr; }
+      .row2{ grid-template-columns: 1fr 1fr; }
+      .bento{
+        grid-template-columns: 1.15fr .85fr;
+        grid-auto-rows: minmax(180px, auto);
+      }
+      .tile.span2{ grid-row: span 2; }
+      .footer-grid{
+        grid-template-columns: 1.1fr .9fr;
+        align-items:center;
+      }
+      .footer-links{ justify-content:flex-end; }
+      .tl-row{
+        grid-template-columns: .9fr 1.1fr;
+        gap: 1.4rem;
+        align-items:start;
+      }
+      .tl-top{
+        flex-direction:column;
+        align-items:flex-start;
+        gap:.35rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      .reveal, .stagger > *{ transition:none !important; }
+      .btn, .links a, .tag, .menu{ transition:none !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="noise" aria-hidden="true"></div>
+
+  <header>
+    <div class="wrap">
+      <div class="nav">
+        <a class="brand" href="#top" aria-label="Ir para o início">
+          <div class="mark" aria-hidden="true"></div>
+          <div>
+            <strong>Bike Rental Prediction</strong>
+            <span>Deep Learning • Forecasting de demanda</span>
+          </div>
+        </a>
+
+        <nav class="links" aria-label="Navegação principal">
+          <a href="#visao">Visão</a>
+          <a href="#pipeline">Pipeline</a>
+          <a href="#resultados">Resultados</a>
+          <a href="#demo">Demo</a>
+          <a href="#roadmap">Roadmap</a>
+        </nav>
+
+        <div class="nav-actions">
+          <a class="btn" href="#demo" title="Testar demo">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 12h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M12 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Testar
+          </a>
+          <a class="btn primary" href="#pipeline" title="Ver o pipeline">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M7 7h10M7 12h6M7 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Como funciona
+          </a>
+          <button class="menu" id="openMenu" aria-label="Abrir menu">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Drawer -->
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Menu">
+      <div class="drawer-head">
+        <div class="brand" style="min-width:auto">
+          <div class="mark" aria-hidden="true" style="width:40px;height:40px;border-radius:14px;"></div>
+          <div>
+            <strong>Bike Rental Prediction</strong>
+            <span>Deep Learning</span>
+          </div>
+        </div>
+        <button class="menu" id="closeMenu" aria-label="Fechar menu">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="drawer-nav" aria-label="Navegação do menu">
+        <a href="#visao" data-close>Visão</a>
+        <a href="#pipeline" data-close>Pipeline</a>
+        <a href="#resultados" data-close>Resultados</a>
+        <a href="#demo" data-close>Demo</a>
+        <a href="#roadmap" data-close>Roadmap</a>
+      </nav>
+
+      <div class="drawer-foot">
+        <div style="display:flex; gap:.6rem; flex-wrap:wrap;">
+          <span class="badge">Forecast • Time Series</span>
+          <span class="badge">Tabular + Weather</span>
+          <span class="badge">MLOps-ready</span>
+        </div>
+        <p style="margin:.8rem 0 0;">
+          Estrutura pensada para um repositório de projeto: narrativa clara, demo local e estética “lab/console”.
+        </p>
+      </div>
+    </div>
+  </aside>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-grid">
+          <div class="reveal" data-reveal>
+            <div class="kicker">
+              <span class="dot" aria-hidden="true"></span>
+              Modelo preditivo para demanda de bicicletas • deep learning aplicado
+            </div>
+
+            <h1>Preveja o pico de aluguel antes de ele acontecer.</h1>
+            <p>
+              Um projeto “fim-a-fim” para estimar <b>quantidade de aluguéis</b> a partir de sinais como
+              <b>clima</b>, <b>calendário</b> e <b>tendência temporal</b> — com foco em métricas, interpretabilidade operacional e prontidão para produção.
+            </p>
+
+            <div class="hero-actions stagger" data-reveal>
+              <a class="btn primary" href="#demo">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M8 5v14l12-7-12-7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+                Rodar a demo
+              </a>
+              <a class="btn" href="#resultados">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 19V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M4 19h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M7 15l3-4 3 2 4-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Ver resultados
+              </a>
+              <a class="btn" href="#pipeline">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 2v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M12 16v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M4 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M14 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                </svg>
+                Estrutura do modelo
+              </a>
+            </div>
+
+            <div class="meta-row stagger" data-reveal>
+              <span class="pill"><b>Dataset:</b> histórico + clima + calendário</span>
+              <span class="pill"><b>Saída:</b> demanda (alugueis/hora)</span>
+              <span class="pill"><b>Métricas:</b> MAE • RMSE • MAPE</span>
+            </div>
+          </div>
+
+          <div class="console reveal" data-reveal aria-label="Console com métricas e demo">
+            <div class="console-top">
+              <div class="lights" aria-hidden="true">
+                <span class="light"></span><span class="light"></span><span class="light"></span>
+              </div>
+              <div class="console-title">Forecast Console</div>
+            </div>
+
+            <div class="console-grid">
+              <div class="panel" id="resultados">
+                <div class="panel-head">
+                  <h3>Resumo de performance</h3>
+                  <span class="badge" id="modelBadge">LSTM • baseline+</span>
+                </div>
+                <div class="panel-body">
+                  <div class="mini-grid">
+                    <div class="stat">
+                      <div class="label">MAE</div>
+                      <div class="value" id="maeVal">— <small>aluguéis</small></div>
+                      <div class="spark" aria-hidden="true">
+                        <svg viewBox="0 0 120 44" preserveAspectRatio="none">
+                          <defs>
+                            <linearGradient id="g1" x1="0" x2="1">
+                              <stop offset="0" stop-color="rgba(87,215,255,.0)"/>
+                              <stop offset=".55" stop-color="rgba(87,215,255,.55)"/>
+                              <stop offset="1" stop-color="rgba(47,242,194,.45)"/>
+                            </linearGradient>
+                          </defs>
+                          <path d="M0,34 C15,30 25,18 35,22 C45,26 55,14 68,18 C80,22 92,10 104,14 C112,16 116,12 120,10"
+                                fill="none" stroke="url(#g1)" stroke-width="2.5" stroke-linecap="round"/>
+                          <path d="M0,44 L0,34 C15,30 25,18 35,22 C45,26 55,14 68,18 C80,22 92,10 104,14 C112,16 116,12 120,10 L120,44 Z"
+                                fill="rgba(87,215,255,.08)"/>
+                        </svg>
+                      </div>
+                    </div>
+                    <div class="stat">
+                      <div class="label">RMSE</div>
+                      <div class="value" id="rmseVal">— <small>aluguéis</small></div>
+                      <div class="spark" aria-hidden="true">
+                        <svg viewBox="0 0 120 44" preserveAspectRatio="none">
+                          <defs>
+                            <linearGradient id="g2" x1="0" x2="1">
+                              <stop offset="0" stop-color="rgba(157,123,255,.0)"/>
+                              <stop offset=".55" stop-color="rgba(157,123,255,.55)"/>
+                              <stop offset="1" stop-color="rgba(201,255,77,.42)"/>
+                            </linearGradient>
+                          </defs>
+                          <path d="M0,28 C12,30 24,20 36,22 C48,24 58,14 70,16 C82,18 95,12 108,14 C114,15 117,12 120,11"
+                                fill="none" stroke="url(#g2)" stroke-width="2.5" stroke-linecap="round"/>
+                          <path d="M0,44 L0,28 C12,30 24,20 36,22 C48,24 58,14 70,16 C82,18 95,12 108,14 C114,15 117,12 120,11 L120,44 Z"
+                                fill="rgba(157,123,255,.08)"/>
+                        </svg>
+                      </div>
+                    </div>
+                    <div class="stat">
+                      <div class="label">MAPE</div>
+                      <div class="value" id="mapeVal">— <small>%</small></div>
+                      <div class="spark" aria-hidden="true">
+                        <svg viewBox="0 0 120 44" preserveAspectRatio="none">
+                          <defs>
+                            <linearGradient id="g3" x1="0" x2="1">
+                              <stop offset="0" stop-color="rgba(201,255,77,.0)"/>
+                              <stop offset=".55" stop-color="rgba(201,255,77,.55)"/>
+                              <stop offset="1" stop-color="rgba(255,106,77,.45)"/>
+                            </linearGradient>
+                          </defs>
+                          <path d="M0,18 C14,16 28,26 42,22 C56,18 66,26 78,22 C90,18 104,24 120,20"
+                                fill="none" stroke="url(#g3)" stroke-width="2.5" stroke-linecap="round"/>
+                          <path d="M0,44 L0,18 C14,16 28,26 42,22 C56,18 66,26 78,22 C90,18 104,24 120,20 L120,44 Z"
+                                fill="rgba(201,255,77,.08)"/>
+                        </svg>
+                      </div>
+                    </div>
+                    <div class="stat">
+                      <div class="label">Tempo de inferência</div>
+                      <div class="value" id="latVal">— <small>ms</small></div>
+                      <div class="spark" aria-hidden="true">
+                        <svg viewBox="0 0 120 44" preserveAspectRatio="none">
+                          <defs>
+                            <linearGradient id="g4" x1="0" x2="1">
+                              <stop offset="0" stop-color="rgba(47,242,194,.0)"/>
+                              <stop offset=".55" stop-color="rgba(47,242,194,.55)"/>
+                              <stop offset="1" stop-color="rgba(87,215,255,.45)"/>
+                            </linearGradient>
+                          </defs>
+                          <path d="M0,30 C20,30 28,22 40,22 C52,22 60,16 72,16 C84,16 92,14 104,14 C112,14 116,13 120,13"
+                                fill="none" stroke="url(#g4)" stroke-width="2.5" stroke-linecap="round"/>
+                          <path d="M0,44 L0,30 C20,30 28,22 40,22 C52,22 60,16 72,16 C84,16 92,14 104,14 C112,14 116,13 120,13 L120,44 Z"
+                                fill="rgba(47,242,194,.08)"/>
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel" id="demo">
+                <div class="panel-head">
+                  <h3>Demo local (simulada)</h3>
+                  <span class="badge" id="modeBadge">Modo: <span id="modeText">Operação</span></span>
+                </div>
+                <div class="panel-body">
+                  <form class="form" id="predictForm">
+                    <div class="row2">
+                      <div class="field">
+                        <label for="hour">Hora <span class="hint"><span id="hourVal">18</span>h</span></label>
+                        <input id="hour" name="hour" type="range" min="0" max="23" value="18" />
+                      </div>
+                      <div class="field">
+                        <label for="temp">Temperatura <span class="hint"><span id="tempVal">22</span>°C</span></label>
+                        <input id="temp" name="temp" type="range" min="-5" max="38" value="22" />
+                      </div>
+                    </div>
+
+                    <div class="row2">
+                      <div class="field">
+                        <label for="weather">Clima <span class="hint">condição</span></label>
+                        <select class="select" id="weather" name="weather">
+                          <option value="clear" selected>Limpo</option>
+                          <option value="clouds">Nublado</option>
+                          <option value="rain">Chuva</option>
+                          <option value="storm">Tempestade</option>
+                          <option value="snow">Neve</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="dayType">Dia <span class="hint">perfil</span></label>
+                        <select class="select" id="dayType" name="dayType">
+                          <option value="weekday" selected>Dia útil</option>
+                          <option value="weekend">Fim de semana</option>
+                          <option value="holiday">Feriado</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="row2">
+                      <div class="field">
+                        <label for="wind">Vento <span class="hint"><span id="windVal">10</span> km/h</span></label>
+                        <input id="wind" name="wind" type="range" min="0" max="55" value="10" />
+                      </div>
+                      <div class="field">
+                        <label for="humidity">Umidade <span class="hint"><span id="humVal">58</span>%</span></label>
+                        <input id="humidity" name="humidity" type="range" min="10" max="95" value="58" />
+                      </div>
+                    </div>
+
+                    <div class="predict">
+                      <button class="btn primary" type="submit" id="predictBtn">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path d="M6 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                          <path d="M12 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Prever demanda
+                      </button>
+                      <button class="btn" type="button" id="toggleModeBtn" aria-pressed="false" title="Alternar modo">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path d="M12 2a8 8 0 1 0 8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                          <path d="M20 2v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Alternar modo
+                      </button>
+
+                      <div class="result" aria-live="polite">
+                        <div class="sub" id="resultSub">Previsão para os próximos 60 min (estimativa)</div>
+                        <div class="big" id="resultBig">— <span>aluguéis</span></div>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="visao">
+      <div class="wrap">
+        <div class="section-head reveal" data-reveal>
+          <h2>Uma landing page que parece repositório sério.</h2>
+          <p>
+            Este layout é ideal para apresentar um projeto de <b>previsão de demanda</b> (ex.: Bike Sharing),
+            com linguagem visual de “console/observability” e foco em clareza: o que entra, o que sai, por que funciona e o que vem depois.
+          </p>
+        </div>
+
+        <div class="bento">
+          <article class="tile span2 reveal" data-reveal>
+            <h3>O que o modelo aprende</h3>
+            <p>
+              Em demanda de mobilidade, a maior parte do sinal vem de sazonalidade e contexto. O deep learning entra
+              para capturar <b>não-linearidades</b>, interações e padrões temporais (curtos e longos) sem “engenharia infinita” de regras.
+            </p>
+            <ul class="list">
+              <li><span class="check" aria-hidden="true"></span><span><b>Temporal:</b> hora, dia da semana, mês, feriados, efeitos de recência.</span></li>
+              <li><span class="check" aria-hidden="true"></span><span><b>Clima:</b> temperatura, umidade, vento, condição do tempo.</span></li>
+              <li><span class="check" aria-hidden="true"></span><span><b>Operação:</b> comportamento em picos, quedas e regimes (ex.: chuva vs. sol).</span></li>
+              <li><span class="check" aria-hidden="true"></span><span><b>Generalização:</b> validação temporal para evitar “vazar o futuro”.</span></li>
+            </ul>
+          </article>
+
+          <article class="tile reveal" data-reveal>
+            <h3>Para quem é</h3>
+            <p>
+              Times de dados e produto que precisam decidir <b>redistribuição</b>, <b>estoque</b> e <b>capacidade</b>
+              com antecedência, reduzindo ruptura (sem bikes) e ociosidade (bikes paradas).
+            </p>
+          </article>
+
+          <article class="tile reveal" data-reveal>
+            <h3>Saída pronta para operação</h3>
+            <p>
+              Além do número previsto, o projeto pode produzir <b>bandas de incerteza</b>, alertas e limites de ação.
+              Ideal para dashboards e automações.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="pipeline">
+      <div class="wrap">
+        <div class="section-head reveal" data-reveal>
+          <h2>Pipeline (da ingestão ao deploy)</h2>
+          <p>
+            Estrutura recomendada para “bike-rental-prediction-deep-learning”: limpa, auditável e escalável.
+            Sem firulas — o que importa é rastreabilidade e consistência temporal.
+          </p>
+        </div>
+
+        <div class="timeline reveal" data-reveal>
+          <div class="tl-row">
+            <div class="tl-top">
+              <strong>1) Dados & split temporal</strong>
+              <span>train → val → test</span>
+            </div>
+            <p>Separação por tempo (não aleatória), com janelas para evitar vazamento. Tratamento de faltantes e outliers com critérios explícitos.</p>
+          </div>
+          <div class="tl-row">
+            <div class="tl-top">
+              <strong>2) Features</strong>
+              <span>calendar + weather</span>
+            </div>
+            <p>Codificação de sazonalidade (sin/cos), feriados e indicadores operacionais. Normalização consistente (fit no treino, apply no resto).</p>
+          </div>
+          <div class="tl-row">
+            <div class="tl-top">
+              <strong>3) Modelagem</strong>
+              <span>LSTM / GRU / MLP</span>
+            </div>
+            <p>Baseline forte (regressão/GBM) + deep learning para capturar interações e dinâmica temporal. Regularização e early stopping.</p>
+          </div>
+          <div class="tl-row">
+            <div class="tl-top">
+              <strong>4) Avaliação</strong>
+              <span>MAE • RMSE • MAPE</span>
+            </div>
+            <p>Métricas globais e por segmento (hora/pico/clima). Análise de erro para entender regimes onde o modelo falha.</p>
+          </div>
+          <div class="tl-row">
+            <div class="tl-top">
+              <strong>5) Servir & monitorar</strong>
+              <span>latência + drift</span>
+            </div>
+            <p>Endpoint com contrato de entrada claro, validação de schema, logs de predição e monitoramento para drift e degradação de métrica.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="roadmap">
+      <div class="wrap">
+        <div class="section-head reveal" data-reveal>
+          <h2>Roadmap (próximos passos)</h2>
+          <p>
+            Se você vai transformar isso em produto, estas são as evoluções que mais trazem impacto com custo controlado.
+          </p>
+        </div>
+
+        <div class="bento">
+          <article class="tile reveal" data-reveal>
+            <h3>Intervalos de confiança</h3>
+            <p>Quantile regression / MC dropout para produzir P50/P90 e suportar decisões (ex.: reposicionamento conservador em dias de chuva).</p>
+          </article>
+
+          <article class="tile reveal" data-reveal>
+            <h3>Treino incremental</h3>
+            <p>Atualização periódica com janela móvel, preservando consistência de features e comparabilidade de métricas.</p>
+          </article>
+
+          <article class="tile span2 reveal" data-reveal>
+            <h3>Insights acionáveis (não só número)</h3>
+            <p>
+              Além da previsão, gere recomendações: “alocar bikes em zonas com maior risco de ruptura”,
+              “aumentar capacidade em horário de pico”, e alertas quando o cenário foge do histórico.
+            </p>
+            <ul class="list">
+              <li><span class="check" aria-hidden="true"></span><span>Monitorar <b>drift</b> de clima/sazonalidade e mudança de comportamento.</span></li>
+              <li><span class="check" aria-hidden="true"></span><span>Salvar explicações agregadas (ex.: importância por regime) para auditoria.</span></li>
+              <li><span class="check" aria-hidden="true"></span><span>Automatizar backtesting e comparação com baseline em cada release.</span></li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="wrap">
+        <div class="footer-grid reveal" data-reveal>
+          <div>
+            <div class="brand" style="min-width:auto">
+              <div class="mark" aria-hidden="true" style="width:42px;height:42px;"></div>
+              <div>
+                <strong>bike-rental-prediction-deep-learning</strong>
+                <span>Uma vitrine clara para um projeto de previsão</span>
+              </div>
+            </div>
+            <p class="fine">
+              Dica: substitua os valores simulados por métricas reais do seu experimento e conecte a demo ao seu endpoint.
+              O layout já está pronto para isso.
+            </p>
+          </div>
+
+          <div class="footer-links" aria-label="Links de ação">
+            <a class="tag" href="#demo">Demo</a>
+            <a class="tag" href="#pipeline">Pipeline</a>
+            <a class="tag" href="#resultados">Métricas</a>
+            <a class="tag" href="#top">Voltar ao topo</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    // Drawer
+    const drawer = document.getElementById('drawer');
+    const openMenu = document.getElementById('openMenu');
+    const closeMenu = document.getElementById('closeMenu');
+
+    function setDrawer(open){
+      drawer.classList.toggle('open', open);
+      drawer.setAttribute('aria-hidden', String(!open));
+      document.body.style.overflow = open ? 'hidden' : '';
+      if(open) closeMenu?.focus();
+      else openMenu?.focus();
+    }
+    openMenu?.addEventListener('click', () => setDrawer(true));
+    closeMenu?.addEventListener('click', () => setDrawer(false));
+    drawer?.addEventListener('click', (e) => {
+      if(e.target === drawer) setDrawer(false);
+    });
+    drawer?.querySelectorAll('[data-close]')?.forEach(a => {
+      a.addEventListener('click', () => setDrawer(false));
+    });
+    window.addEventListener('keydown', (e) => {
+      if(e.key === 'Escape' && drawer.classList.contains('open')) setDrawer(false);
+    });
+
+    // Reveal on scroll
+    const revealEls = Array.from(document.querySelectorAll('[data-reveal]'));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if(entry.isIntersecting){
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.14 });
+    revealEls.forEach(el => io.observe(el));
+
+    // Demo + simulated metrics
+    const hour = document.getElementById('hour');
+    const temp = document.getElementById('temp');
+    const wind = document.getElementById('wind');
+    const humidity = document.getElementById('humidity');
+    const weather = document.getElementById('weather');
+    const dayType = document.getElementById('dayType');
+
+    const hourVal = document.getElementById('hourVal');
+    const tempVal = document.getElementById('tempVal');
+    const windVal = document.getElementById('windVal');
+    const humVal = document.getElementById('humVal');
+
+    const resultBig = document.getElementById('resultBig');
+    const resultSub = document.getElementById('resultSub');
+
+    const maeVal = document.getElementById('maeVal');
+    const rmseVal = document.getElementById('rmseVal');
+    const mapeVal = document.getElementById('mapeVal');
+    const latVal = document.getElementById('latVal');
+    const modelBadge = document.getElementById('modelBadge');
+
+    const toggleModeBtn = document.getElementById('toggleModeBtn');
+    const modeText = document.getElementById('modeText');
+
+    let mode = 'ops'; // ops | research
+
+    // Simple deterministic RNG from inputs (stable feeling)
+    function hashSeed(parts){
+      let h = 2166136261;
+      const str = parts.join('|');
+      for(let i=0;i<str.length;i++){
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0);
+    }
+    function rand01(seed){
+      // xorshift32
+      let x = seed || 123456789;
+      x ^= x << 13; x >>>= 0;
+      x ^= x >> 17; x >>>= 0;
+      x ^= x << 5;  x >>>= 0;
+      return (x >>> 0) / 4294967296;
+    }
+    function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+
+    const weatherImpact = {
+      clear: 1.0,
+      clouds: 0.92,
+      rain: 0.72,
+      storm: 0.55,
+      snow: 0.62
+    };
+    const dayImpact = {
+      weekday: 1.0,
+      weekend: 1.12,
+      holiday: 0.85
+    };
+
+    function peakFactor(h){
+      // Two peaks: commute and evening
+      const m1 = Math.exp(-Math.pow((h-8)/2.4,2));
+      const m2 = Math.exp(-Math.pow((h-18)/3.0,2));
+      const base = 0.35;
+      return base + 0.9*m1 + 1.05*m2;
+    }
+
+    function tempFactor(t){
+      // Comfortable temps around 22C; penalties outside
+      const comfort = Math.exp(-Math.pow((t-22)/9.5,2));
+      return 0.55 + 0.75*comfort; // 0.55..1.3
+    }
+
+    function computeDemand(){
+      const h = Number(hour.value);
+      const t = Number(temp.value);
+      const w = Number(wind.value);
+      const hum = Number(humidity.value);
+      const wx = weather.value;
+      const dt = dayType.value;
+
+      const seed = hashSeed([mode, h, t, w, hum, wx, dt]);
+      const n = rand01(seed);
+
+      const base = (mode === 'ops') ? 140 : 128;
+      const peak = peakFactor(h);
+      const tf = tempFactor(t);
+      const wf = clamp(1.0 - (w/120), 0.72, 1.0);
+      const hf = clamp(1.0 - ((hum-55)/220), 0.78, 1.08);
+
+      const x = base * peak * tf * wf * hf * weatherImpact[wx] * dayImpact[dt];
+
+      // Add small structured noise
+      const noise = (n - 0.5) * (mode === 'ops' ? 22 : 28);
+      const demand = Math.round(clamp(x + noise, 8, 980));
+
+      // Confidence band-ish messaging
+      const uncertainty = Math.round(clamp(18 + (1 - weatherImpact[wx]) * 80 + (mode === 'research' ? 20 : 0), 18, 140));
+      const p90 = Math.round(demand + uncertainty);
+      const p10 = Math.round(clamp(demand - uncertainty, 0, 9999));
+
+      return { demand, p10, p90, seed };
+    }
+
+    function setMetricText(el, value, suffix){
+      el.textContent = value + ' ';
+      const small = document.createElement('small');
+      small.textContent = suffix;
+      el.appendChild(small);
+    }
+
+    function updateMetrics(seed){
+      // Simulate stable metrics per mode (and slightly per seed)
+      const r = rand01(seed ^ 0x9e3779b9);
+      const r2 = rand01((seed + 1337) >>> 0);
+      const r3 = rand01((seed + 424242) >>> 0);
+
+      let mae, rmse, mape, lat, model;
+
+      if(mode === 'ops'){
+        model = 'LSTM • calibrated';
+        mae  = Math.round(32 + r*10);
+        rmse = Math.round(52 + r2*14);
+        mape = (10.5 + r3*2.8).toFixed(1);
+        lat  = Math.round(6 + r2*7);
+      } else {
+        model = 'GRU • ablation';
+        mae  = Math.round(34 + r*14);
+        rmse = Math.round(56 + r2*18);
+        mape = (11.4 + r3*3.6).toFixed(1);
+        lat  = Math.round(9 + r2*10);
+      }
+
+      modelBadge.textContent = model;
+      setMetricText(maeVal, mae, 'aluguéis');
+      setMetricText(rmseVal, rmse, 'aluguéis');
+      setMetricText(mapeVal, mape, '%');
+      setMetricText(latVal, lat, 'ms');
+    }
+
+    function syncLabels(){
+      hourVal.textContent = hour.value;
+      tempVal.textContent = temp.value;
+      windVal.textContent = wind.value;
+      humVal.textContent = humidity.value;
+    }
+
+    function animateNumber(el, from, to, duration=520){
+      const start = performance.now();
+      function tick(now){
+        const t = clamp((now - start) / duration, 0, 1);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const v = Math.round(from + (to-from)*eased);
+        el.innerHTML = `${v} <span>aluguéis</span>`;
+        if(t < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Initialize
+    syncLabels();
+    const init = computeDemand();
+    updateMetrics(init.seed);
+    resultBig.innerHTML = `${init.demand} <span>aluguéis</span>`;
+    resultSub.textContent = `Faixa provável (P10–P90): ${init.p10}–${init.p90} aluguéis (próximos 60 min)`;
+
+    [hour,temp,wind,humidity,weather,dayType].forEach(el => {
+      el.addEventListener('input', () => {
+        syncLabels();
+        const out = computeDemand();
+        updateMetrics(out.seed);
+        resultBig.innerHTML = `${out.demand} <span>aluguéis</span>`;
+        resultSub.textContent = `Faixa provável (P10–P90): ${out.p10}–${out.p90} aluguéis (próximos 60 min)`;
+      });
+    });
+
+    document.getElementById('predictForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const out = computeDemand();
+      updateMetrics(out.seed);
+
+      const current = Number((resultBig.textContent || '').replace(/\D/g,'') || 0);
+      animateNumber(resultBig, current, out.demand, 560);
+      resultSub.textContent = `Faixa provável (P10–P90): ${out.p10}–${out.p90} aluguéis (próximos 60 min)`;
+      const btn = document.getElementById('predictBtn');
+      btn.blur();
+    });
+
+    toggleModeBtn?.addEventListener('click', () => {
+      mode = (mode === 'ops') ? 'research' : 'ops';
+      const pressed = mode === 'research';
+      toggleModeBtn.setAttribute('aria-pressed', String(pressed));
+      modeText.textContent = (mode === 'ops') ? 'Operação' : 'Pesquisa';
+
+      const out = computeDemand();
+      updateMetrics(out.seed);
+      resultBig.innerHTML = `${out.demand} <span>aluguéis</span>`;
+      resultSub.textContent = `Faixa provável (P10–P90): ${out.p10}–${out.p90} aluguéis (próximos 60 min)`;
+    });
+
+    // Smooth anchor scrolling (native, but we ensure focus for a11y)
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', (e) => {
+        const id = a.getAttribute('href');
+        if(!id || id === '#') return;
+        const target = document.querySelector(id);
+        if(!target) return;
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // Focus management
+        target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+        setTimeout(() => target.removeAttribute('tabindex'), 600);
+      });
+    });
+  </script>
+</body>
+</html>

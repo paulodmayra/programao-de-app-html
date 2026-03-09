@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AIMO-3 Submission Demo</title>
+  <meta name="description" content="Demo interativa para submissão AIMO-3 com interface simples para upload e visualização de resultados." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --paper: #fff;
+      --ink: #222;
+      --muted: #555;
+      --accent: #1f4fff;
+      --radius: 16px;
+      --shadow: 0 14px 40px rgba(0,0,0,.08);
+      --max-width: 600px;
+      --ease: cubic-bezier(.2,.8,.2,1);
+      --font-sans: "IBM Plex Sans", system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif;
+      --font-serif: "Fraunces", serif;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    main {
+      background: var(--paper);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      max-width: var(--max-width);
+      width: 100%;
+      padding: 2rem 2rem 3rem;
+      text-align: center;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 2.4rem;
+      margin-top: 0;
+      margin-bottom: 1rem;
+      color: var(--accent);
+    }
+    p {
+      margin-top: 0;
+      margin-bottom: 2rem;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+    label {
+      font-weight: 600;
+      display: block;
+      margin-bottom: 0.5rem;
+      color: var(--ink);
+      font-size: 1.1rem;
+    }
+    input[type="file"] {
+      margin-bottom: 1.5rem;
+    }
+    button {
+      background-color: var(--accent);
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background-color 0.3s var(--ease);
+      width: 100%;
+      max-width: 280px;
+    }
+    button:hover {
+      background-color: #0d3bb8;
+    }
+    .output {
+      margin-top: 2rem;
+      text-align: left;
+      max-height: 300px;
+      overflow-y: auto;
+      background: #f0f4ff;
+      border-radius: var(--radius);
+      padding: 1rem;
+      font-family: monospace, monospace;
+      font-size: 0.9rem;
+      color: #1f4fff;
+      white-space: pre-wrap;
+      word-break: break-word;
+      box-shadow: 0 4px 12px rgba(31,79,255,.15);
+    }
+  </style>
+</head>
+<body>
+  <main role="main" aria-label="Demo de submissão AIMO-3">
+    <h1>AIMO-3 Submission Demo</h1>
+    <p>Faça upload do seu arquivo de submissão para validar e visualizar o conteúdo antes de enviar.</p>
+
+    <form id="submissionForm" aria-label="Formulário de submissão AIMO-3">
+      <label for="fileInput">Selecione o arquivo de submissão (JSON, CSV, TXT)</label>
+      <input type="file" id="fileInput" accept=".json,.csv,.txt" aria-describedby="fileHelp" required />
+      <div id="fileHelp" style="color: var(--muted); font-size: 0.85rem; margin-bottom: 1.5rem;">
+        Apenas arquivos JSON, CSV ou TXT são aceitos.
+      </div>
+      <button type="submit" aria-label="Enviar arquivo para pré-visualização">Visualizar Submissão</button>
+    </form>
+
+    <section aria-live="polite" aria-atomic="true" id="outputSection" style="display:none;">
+      <h2>Conteúdo da submissão</h2>
+      <div class="output" id="outputContent" tabindex="0" aria-label="Conteúdo do arquivo de submissão"></div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('submissionForm');
+    const fileInput = document.getElementById('fileInput');
+    const outputSection = document.getElementById('outputSection');
+    const outputContent = document.getElementById('outputContent');
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const file = fileInput.files[0];
+      if (!file) {
+        alert('Por favor, selecione um arquivo para submissão.');
+        return;
+      }
+
+      const allowedTypes = ['application/json', 'text/csv', 'text/plain'];
+      if (!allowedTypes.includes(file.type) && !file.name.match(/\.(json|csv|txt)$/i)) {
+        alert('Tipo de arquivo não suportado. Use JSON, CSV ou TXT.');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const text = event.target.result;
+        outputContent.textContent = text;
+        outputSection.style.display = 'block';
+        outputContent.focus();
+      };
+      reader.onerror = function() {
+        alert('Erro ao ler o arquivo.');
+      };
+      reader.readAsText(file);
+    });
+  </script>
+</body>
+</html>

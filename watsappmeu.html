@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Whatswap Demo - Chat e Chamadas WebRTC</title>
+  <style>
+    /* Reset básico */
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+        Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+      background: #121212;
+      color: #eee;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+    /* Layout principal */
+    #app {
+      display: flex;
+      flex: 1;
+      height: 100vh;
+    }
+    /* Lista de amigos */
+    #friends {
+      width: 280px;
+      background: #1f1f1f;
+      border-right: 1px solid #333;
+      display: flex;
+      flex-direction: column;
+    }
+    #friends header {
+      padding: 16px;
+      font-weight: 700;
+      font-size: 1.2rem;
+      border-bottom: 1px solid #333;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #friendsList {
+      flex: 1;
+      overflow-y: auto;
+    }
+    .friend {
+      padding: 12px 16px;
+      border-bottom: 1px solid #333;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.2s;
+    }
+    .friend:hover {
+      background: #333;
+    }
+    .friend.active {
+      background: #444;
+    }
+    .friend .status {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #666;
+      margin-left: 8px;
+    }
+    .friend.online .status {
+      background: #2dd4bf;
+      box-shadow: 0 0 6px #2dd4bf;
+    }
+    #addFriendBtn {
+      background: #2dd4bf;
+      border: none;
+      color: #121212;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    #addFriendBtn:hover {
+      background: #1aa89a;
+    }
+    /* Chat e vídeo */
+    #mainPanel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #181818;
+    }
+    #chatHeader {
+      padding: 16px;
+      border-bottom: 1px solid #333;
+      font-weight: 700;
+      font-size: 1.2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #chatMessages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      background: #222;
+      font-size: 0.95rem;
+      line-height: 1.3;
+    }
+    .message {
+      margin-bottom: 12px;
+      max-width: 70%;
+      padding: 8px 12px;
+      border-radius: 12px;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+    .message.self {
+      background: #2dd4bf;
+      color: #121212;
+      margin-left: auto;
+      border-bottom-right-radius: 2px;
+    }
+    .message.other {
+      background: #444;
+      color: #eee;
+      margin-right: auto;
+      border-bottom-left-radius: 2px;
+    }
+    #chatInputArea {
+      display: flex;
+      padding: 12px 16px;
+      border-top: 1px solid #333;
+      background: #1f1f1f;
+    }
+    #chatInput {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 20px;
+      border: none;
+      font-size: 1rem;
+      outline: none;
+      background: #333;
+      color: #eee;
+      transition: background 0.2s;
+    }
+    #chatInput:focus {
+      background: #444;
+    }
+    #sendBtn {
+      margin-left: 12px;
+      background: #2dd4bf;
+      border: none;
+      border-radius: 20px;
+      padding: 10px 16px;
+      font-weight: 700;
+      color: #121212;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    #sendBtn:hover {
+      background: #1aa89a;
+    }
+    /* Video call area */
+    #videoCallArea {
+      position: relative;
+      background: #000;
+      height: 320px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-top: 1px solid #333;
+    }
+    video {
+      max-height: 100%;
+      max-width: 100%;
+      border-radius: 12px;
+      background: #000;
+    }
+    #localVideo {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      width: 120px;
+      height: 90px;
+      border: 2px solid #2dd4bf;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #222;
+      z-index: 10;
+    }
+    #callControls {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+    }
+    .callBtn {
+      background: #2dd4bf;
+      border: none;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #121212;
+      font-weight: 700;
+      font-size: 18px;
+      transition: background 0.2s;
+    }
+    .callBtn:hover {
+      background: #1aa89a;
+    }
+    .callBtn.disabled {
+      background: #555;
+      cursor: not-allowed;
+      color: #999;
+    }
+    /* Modal para adicionar amigo */
+    #addFriendModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    #addFriendModal.active {
+      display: flex;
+    }
+    #addFriendModalContent {
+      background: #222;
+      padding: 24px;
+      border-radius: 12px;
+      width: 320px;
+      box-shadow: 0 0 20px #2dd4bf;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    #addFriendModalContent h2 {
+      margin: 0 0 12px 0;
+      font-weight: 700;
+      font-size: 1.3rem;
+      color: #2dd4bf;
+    }
+    #friendNameInput {
+      padding: 10px 14px;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: none;
+      outline: none;
+      background: #333;
+      color: #eee;
+    }
+    #addFriendConfirmBtn {
+      background: #2dd4bf;
+      border: none;
+      padding: 10px 16px;
+      font-weight: 700;
+      color: #121212;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    #addFriendConfirmBtn:hover {
+      background: #1aa89a;
+    }
+    #addFriendCancelBtn {
+      background: #555;
+      border: none;
+      padding: 10px 16px;
+      font-weight: 700;
+      color: #ccc;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    #addFriendCancelBtn:hover {
+      background: #444;
+    }
+    /* Scrollbar custom */
+    #friendsList::-webkit-scrollbar,
+    #chatMessages::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    #friendsList::-webkit-scrollbar-thumb,
+    #chatMessages::-webkit-scrollbar-thumb {
+      background: #2dd4bf;
+      border-radius: 4px;
+    }
+    #friendsList::-webkit-scrollbar-track,
+    #chatMessages::-webkit-scrollbar-track {
+      background: #1f1f1f;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <aside id="friends" aria-label="Lista de amigos">
+      <header>
+        Amigos
+        <button id="addFriendBtn" aria-label="Adicionar amigo">+</button>
+      </header>
+      <div id="friendsList" role="list" tabindex="0" aria-live="polite" aria-relevant="additions removals"></div>
+    </aside>
+
+    <section id="mainPanel" aria-label="Área principal de chat e chamadas">
+      <header id="chatHeader" aria-live="polite" aria-atomic="true">
+        Selecione um amigo para conversar
+      </header>
+      <div id="chatMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
+      <form id="chatInputArea" aria-label="Enviar mensagem" hidden>
+        <input type="text" id="chatInput" autocomplete="off" placeholder="Digite sua mensagem..." aria-label="Mensagem" />
+        <button type="submit" id="sendBtn" aria-label="Enviar mensagem">Enviar</button>
+      </form>
+      <div id="videoCallArea" aria-label="Área de chamada de vídeo" hidden>
+        <video id="remoteVideo" autoplay playsinline></video>
+        <video id="localVideo" autoplay muted playsinline></video>
+        <div id="callControls" role="group" aria-label="Controles da chamada">
+          <button id="startCallBtn" class="callBtn" title="Iniciar chamada" aria-label="Iniciar chamada">📞</button>
+          <button id="endCallBtn" class="callBtn disabled" title="Encerrar chamada" aria-label="Encerrar chamada" disabled>❌</button>
+          <button id="muteAudioBtn" class="callBtn disabled" title="Ativar/desativar microfone" aria-label="Ativar/desativar microfone" disabled>🎤</button>
+          <button id="muteVideoBtn" class="callBtn disabled" title="Ativar/desativar câmera" aria-label="Ativar/desativar câmera" disabled>📷</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal adicionar amigo -->
+  <div id="addFriendModal" role="dialog" aria-modal="true" aria-labelledby="addFriendTitle">
+    <div id="addFriendModalContent">
+      <h2 id="addFriendTitle">Adicionar amigo</h2>
+      <input type="text" id="friendNameInput" placeholder="Nome do amigo" aria-label="Nome do amigo" />
+      <div style="display:flex; justify-content: flex-end; gap: 8px;">
+        <button id="addFriendConfirmBtn">Adicionar</button>
+        <button id="addFriendCancelBtn">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // Estado do app
+      const state = {
+        friends: [], // { id, name, online, pinned }
+        currentFriendId: null,
+        messages: {}, // friendId -> [{from, text, timestamp}]
+        localStream: null,
+        peerConnection: null,
+        dataChannel: null,
+        isCalling: false,
+        mutedAudio: false,
+        mutedVideo: false,
+        userId: generateId(),
+        bc: null // BroadcastChannel para sinalização e mensagens
+      };
+
+      // Elementos DOM
+      const friendsListEl = document.getElementById("friendsList");
+      const chatHeaderEl = document.getElementById("chatHeader");
+      const chatMessagesEl = document.getElementById("chatMessages");
+      const chatInputAreaEl = document.getElementById("chatInputArea");
+      const chatInputEl = document.getElementById("chatInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const addFriendBtn = document.getElementById("addFriendBtn");
+      const addFriendModal = document.getElementById("addFriendModal");
+      const friendNameInput = document.getElementById("friendNameInput");
+      const addFriendConfirmBtn = document.getElementById("addFriendConfirmBtn");
+      const addFriendCancelBtn = document.getElementById("addFriendCancelBtn");
+      const mainPanel = document.getElementById("mainPanel");
+      const videoCallArea = document.getElementById("videoCallArea");
+      const remoteVideo = document.getElementById("remoteVideo");
+      const localVideo = document.getElementById("localVideo");
+      const startCallBtn = document.getElementById("startCallBtn");
+      const endCallBtn = document.getElementById("endCallBtn");
+      const muteAudioBtn = document.getElementById("muteAudioBtn");
+      const muteVideoBtn = document.getElementById("muteVideoBtn");
+
+      // Inicialização
+      loadState();
+      renderFriends();
+      setupBroadcastChannel();
+      setupEventListeners();
+
+      // Gera ID aleatório para usuário
+      function generateId() {
+        return 'u_' + Math.random().toString(36).substr(2, 9);
+      }
+
+      // Salva estado no localStorage
+      function saveState() {
+        localStorage.setItem("whatswap_friends", JSON.stringify(state.friends));
+        localStorage.setItem("whatswap_messages", JSON.stringify(state.messages));
+      }
+
+      // Carrega estado do localStorage
+      function loadState() {
+        const friends = localStorage.getItem("whatswap_friends");
+        const messages = localStorage.getItem("whatswap_messages");
+        if (friends) state.friends = JSON.parse(friends);
+        if (messages) state.messages = JSON.parse(messages);
+      }
+
+      // Renderiza lista de amigos
+      function renderFriends() {
+        friendsListEl.innerHTML = "";
+        // Ordena: fixados primeiro, depois online, depois offline, depois alfabético
+        const sorted = [...state.friends].sort((a,b) => {
+          if(a.pinned && !b.pinned) return -1;
+          if(!a.pinned && b.pinned) return 1;
+          if(a.online && !b.online) return -1;
+          if(!a.online && b.online) return 1;
+          return a.name.localeCompare(b.name);
+        });
+        if(sorted.length === 0) {
+          const empty = document.createElement("div");
+          empty.textContent = "Nenhum amigo adicionado.";
+          empty.style.padding = "16px";
+          empty.style.color = "#777";
+          friendsListEl.appendChild(empty);
+          return;
+        }
+        sorted.forEach(friend => {
+          const div = document.createElement("div");
+          div.className = "friend" + (friend.id === state.currentFriendId ? " active" : "") + (friend.online ? " online" : "");
+          div.setAttribute("role", "listitem");
+          div.setAttribute("tabindex", "0");
+          div.setAttribute("aria-selected", friend.id === state.currentFriendId ? "true" : "false");
+          div.textContent = friend.name;
+          const statusDot = document.createElement("span");
+          statusDot.className = "status";
+          div.appendChild(statusDot);
+          div.addEventListener("click", () => selectFriend(friend.id));
+          div.addEventListener("keydown", e => {
+            if(e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              selectFriend(friend.id);
+            }
+          });
+          friendsListEl.appendChild(div);
+        });
+      }
+
+      // Seleciona amigo para conversar
+      function selectFriend(id) {
+        if(state.currentFriendId === id) return;
+        state.currentFriendId = id;
+        renderFriends();
+        renderChat();
+        updateChatHeader();
+        chatInputAreaEl.hidden = false;
+        videoCallArea.hidden = false;
+        scrollChatToBottom();
+        resetCallUI();
+      }
+
+      // Atualiza cabeçalho do chat
+      function updateChatHeader() {
+        const friend = state.friends.find(f => f.id === state.currentFriendId);
+        if(friend) {
+          chatHeaderEl.textContent = `Conversando com ${friend.name} ${friend.online ? "(online)" : "(offline)"}`;
+        } else {
+          chatHeaderEl.textContent = "Selecione um amigo para conversar";
+          chatInputAreaEl.hidden = true;
+          videoCallArea.hidden = true;
+        }
+      }
+
+      // Renderiza mensagens do chat
+      function renderChat() {
+        chatMessagesEl.innerHTML = "";
+        if(!state.currentFriendId) return;
+        const msgs = state.messages[state.currentFriendId] || [];
+        msgs.forEach(msg => {
+          const div = document.createElement("div");
+          div.className = "message " + (msg.from === state.userId ? "self" : "other");
+          div.textContent = msg.text;
+          chatMessagesEl.appendChild(div);
+        });
+      }
+
+      // Scroll para o fim do chat
+      function scrollChatToBottom() {
+        chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+      }
+
+      // Adiciona mensagem ao chat local e envia via BroadcastChannel
+      function sendMessage(text) {
+        if(!state.currentFriendId || !text.trim()) return;
+        const msg = {
+          from: state.userId,
+          text: text.trim(),
+          timestamp: Date.now()
+        };
+        if(!state.messages[state.currentFriendId]) state.messages[state.currentFriendId] = [];
+        state.messages[state.currentFriendId].push(msg);
+        saveState();
+        renderChat();
+        scrollChatToBottom();
+        // Envia para o amigo via BroadcastChannel
+        state.bc.postMessage({
+          type: "chat-message",
+          to: state.currentFriendId,
+          from: state.userId,
+          text: msg.text,
+          timestamp: msg.timestamp
+        });
+      }
+
+      // Adiciona amigo novo
+      function addFriend(name) {
+        if(!name.trim()) return false;
+        const id = generateId();
+        if(state.friends.find(f => f.name.toLowerCase() === name.toLowerCase())) {
+          alert("Amigo já existe na lista.");
+          return false;
+        }
+        state.friends.push({ id, name: name.trim(), online: true, pinned: false });
+        saveState();
+        renderFriends();
+        return true;
+      }
+
+      // Configura BroadcastChannel para comunicação entre abas (sinalização e mensagens)
+      function setupBroadcastChannel() {
+        if(!("BroadcastChannel" in window)) {
+          alert("Seu navegador não suporta BroadcastChannel, o app não funcionará corretamente.");
+          return;
+        }
+        state.bc = new BroadcastChannel("whatswap_channel");
+        state.bc.onmessage = (e) => {
+          const data = e.data;
+          if(!data) return;
+          if(data.from === state.userId) return; // Ignorar mensagens próprias
+
+          switch(data.type) {
+            case "chat-message":
+              if(data.to === state.userId) {
+                receiveMessage(data.from, data.text, data.timestamp);
+              }
+              break;
+            case "webrtc-offer":
+              if(data.to === state.userId) {
+                handleOffer(data.offer, data.from);
+              }
+              break;
+            case "webrtc-answer":
+              if(data.to === state.userId) {
+                handleAnswer(data.answer);
+              }
+              break;
+            case "webrtc-ice":
+              if(data.to === state.userId) {
+                handleIceCandidate(data.candidate);
+              }
+              break;
+            case "friend-status":
+              updateFriendStatus(data.from, data.online);
+              break;
+          }
+        };
+        // Anunciar online
+        announceOnline();
+        window.addEventListener("beforeunload", () => {
+          announceOffline();
+        });
+      }
+
+      // Anuncia que está online para amigos
+      function announceOnline() {
+        state.bc.postMessage({
+          type: "friend-status",
+          from: state.userId,
+          online: true
+        });
+      }
+      // Anuncia que está offline
+      function announceOffline() {
+        state.bc.postMessage({
+          type: "friend-status",
+          from: state.userId,
+          online: false
+        });
+      }
+
+      // Atualiza status online/offline do amigo
+      function updateFriendStatus(friendId, online) {
+        const friend = state.friends.find(f => f.id === friendId);
+        if(friend) {
+          friend.online = online;
+          renderFriends();
+          if(friend.id === state.currentFriendId) updateChatHeader();
+        }
+      }
+
+      // Recebe mensagem de amigo
+      function receiveMessage(fromId, text, timestamp) {
+        if(!state.messages[fromId]) state.messages[fromId] = [];
+        state.messages[fromId].push({ from: fromId, text, timestamp });
+        saveState();
+        // Se estiver conversando com ele, renderiza e scrolla
+        if(state.currentFriendId === fromId) {
+          renderChat();
+          scrollChatToBottom();
+        } else {
+          // Se não, mostra notificação visual na lista de amigos
+          highlightFriend(fromId);
+        }
+      }
+
+      // Destaca amigo na lista para indicar nova mensagem
+      function highlightFriend(friendId) {
+        const friendDivs = friendsListEl.querySelectorAll(".friend");
+        friendDivs.forEach(div => {
+          if(div.textContent.trim() === getFriendName(friendId)) {
+            div.style.fontWeight = "bold";
+            setTimeout(() => {
+              div.style.fontWeight = "";
+            }, 3000);
+          }
+        });
+      }
+
+      // Retorna nome do amigo pelo id
+      function getFriendName(id) {
+        const f = state.friends.find(f => f.id === id);
+        return f ? f.name : "";
+      }
+
+      // Configura eventos UI
+      function setupEventListeners() {
+        addFriendBtn.addEventListener("click", () => {
+          friendNameInput.value = "";
+          addFriendModal.classList.add("active");
+          friendNameInput.focus();
+        });
+        addFriendCancelBtn.addEventListener("click", () => {
+          addFriendModal.classList.remove("active");
+        });
+        addFriendConfirmBtn.addEventListener("click", () => {
+          const name = friendNameInput.value;
+          if(addFriend(name)) {
+            addFriendModal.classList.remove("active");
+          }
+        });
+        friendNameInput.addEventListener("keydown", e => {
+          if(e.key === "Enter") {
+            e.preventDefault();
+            addFriendConfirmBtn.click();
+          }
+          if(e.key === "Escape") {
+            addFriendModal.classList.remove("active");
+          }
+        });
+
+        // Envio de mensagens
+        chatInputAreaEl.addEventListener("submit", e => {
+          e.preventDefault();
+          const text = chatInputEl.value;
+          if(text.trim()) {
+            sendMessage(text);
+            chatInputEl.value = "";
+            chatInputEl.focus();
+          }
+        });
+
+        // Chamadas
+        startCallBtn.addEventListener("click", startCall);
+        endCallBtn.addEventListener("click", endCall);
+        muteAudioBtn.addEventListener("click", toggleMuteAudio);
+        muteVideoBtn.addEventListener("click", toggleMuteVideo);
+      }
+
+      // Inicia chamada WebRTC
+      async function startCall() {
+        if(state.isCalling || !state.currentFriendId) return;
+        try {
+          state.localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+          localVideo.srcObject = state.localStream;
+
+          createPeerConnection();
+
+          // Adiciona tracks locais
+          state.localStream.getTracks().forEach(track => {
+            state.peerConnection.addTrack(track, state.localStream);
+          });
+
+          // Cria canal de dados para mensagens durante a chamada
+          state.dataChannel = state.peerConnection.createDataChannel("chat");
+          setupDataChannel();
+
+          const offer = await state.peerConnection.createOffer();
+          await state.peerConnection.setLocalDescription(offer);
+
+          // Envia oferta para amigo via BroadcastChannel
+          state.bc.postMessage({
+            type: "webrtc-offer",
+            offer: offer,
+            from: state.userId,
+            to: state.currentFriendId
+          });
+
+          state.isCalling = true;
+          updateCallUI(true);
+        } catch (err) {
+          alert("Erro ao iniciar chamada: " + err.message);
+          cleanupCall();
+        }
+      }
+
+      // Cria RTCPeerConnection e configura eventos
+      function createPeerConnection() {
+        const config = {
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" }
+          ]
+        };
+        state.peerConnection = new RTCPeerConnection(config);
+
+        state.peerConnection.onicecandidate = event => {
+          if(event.candidate) {
+            state.bc.postMessage({
+              type: "webrtc-ice",
+              candidate: event.candidate,
+              from: state.userId,
+              to: state.currentFriendId
+            });
+          }
+        };
+
+        state.peerConnection.ontrack = event => {
+          remoteVideo.srcObject = event.streams[0];
+        };
+
+        state.peerConnection.ondatachannel = event => {
+          state.dataChannel = event.channel;
+          setupDataChannel();
+        };
+
+        state.peerConnection.onconnectionstatechange = () => {
+          if(state.peerConnection.connectionState === "disconnected" || state.peerConnection.connectionState === "failed" || state.peerConnection.connectionState === "closed") {
+            endCall();
+          }
+        };
+      }
+
+      // Configura canal de dados para mensagens na chamada
+      function setupDataChannel() {
+        if(!state.dataChannel) return;
+        state.dataChannel.onopen = () => {
+          console.log("Data channel aberto");
+        };
+        state.dataChannel.onmessage = event => {
+          // Mensagens recebidas via canal de dados (pode ser usado para chat dentro da chamada)
+          console.log("Mensagem via DataChannel:", event.data);
+          // Opcional: mostrar no chat ou UI específica
+        };
+        state.dataChannel.onclose = () => {
+          console.log("Data channel fechado");
+        };
+      }
+
+      // Recebe oferta WebRTC
+      async function handleOffer(offer, fromId) {
+        if(state.isCalling) {
+          console.warn("Já em chamada, ignorando oferta");
+          return;
+        }
+        if(fromId !== state.currentFriendId) {
+          console.warn("Oferta de amigo diferente do selecionado, ignorando");
+          return;
+        }
+        try {
+          state.localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+          localVideo.srcObject = state.localStream;
+
+          createPeerConnection();
+
+          state.localStream.getTracks().forEach(track => {
+            state.peerConnection.addTrack(track, state.localStream);
+          });
+
+          await state.peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+          const answer = await state.peerConnection.createAnswer();
+          await state.peerConnection.setLocalDescription(answer);
+
+          // Envia resposta para o offerer
+          state.bc.postMessage({
+            type: "webrtc-answer",
+            answer: answer,
+            from: state.userId,
+            to: fromId
+          });
+
+          state.isCalling = true;
+          updateCallUI(true);
+        } catch (err) {
+          alert("Erro ao receber chamada: " + err.message);
+          cleanupCall();
+        }
+      }
+
+      // Recebe resposta WebRTC
+      async function handleAnswer(answer) {
+        if(!state.isCalling || !state.peerConnection) return;
+        try {
+          await state.peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+        } catch (err) {
+          console.error("Erro ao setar resposta:", err);
+        }
+      }
+
+      // Recebe candidato ICE
+      async function handleIceCandidate(candidate) {
+        if(!state.peerConnection) return;
+        try {
+          await state.peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+        } catch (err) {
+          console.error("Erro ao adicionar ICE candidate:", err);
+        }
+      }
+
+      // Encerra chamada
+      function endCall() {
+        if(state.peerConnection) {
+          state.peerConnection.close();
+          state.peerConnection = null;
+        }
+        if(state.dataChannel) {
+          state.dataChannel.close();
+          state.dataChannel = null;
+        }
+        if(state.localStream) {
+          state.localStream.getTracks().forEach(track => track.stop());
+          state.localStream = null;
+        }
+        remoteVideo.srcObject = null;
+        localVideo.srcObject = null;
+        state.isCalling = false;
+        updateCallUI(false);
+      }
+
+      // Atualiza UI dos botões da chamada
+      function updateCallUI(inCall) {
+        startCallBtn.disabled = inCall;
+        endCallBtn.disabled = !inCall;
+        muteAudioBtn.disabled = !inCall;
+        muteVideoBtn.disabled = !inCall;
+        startCallBtn.classList.toggle("disabled", inCall);
+        endCallBtn.classList.toggle("disabled", !inCall);
+        muteAudioBtn.classList.toggle("disabled", !inCall);
+        muteVideoBtn.classList.toggle("disabled", !inCall);
+      }
+
+      // Reseta UI da chamada ao trocar de amigo ou encerrar
+      function resetCallUI() {
+        endCall();
+        mutedAudio = false;
+        mutedVideo = false;
+        muteAudioBtn.textContent = "🎤";
+        muteVideoBtn.textContent = "📷";
+      }
+
+      // Alterna mute do áudio local
+      function toggleMuteAudio() {
+        if(!state.localStream) return;
+        state.mutedAudio = !state.mutedAudio;
+        state.localStream.getAudioTracks().forEach(track => track.enabled = !state.mutedAudio);
+        muteAudioBtn.textContent = state.mutedAudio ? "🔇" : "🎤";
+      }
+
+      // Alterna mute do vídeo local
+      function toggleMuteVideo() {
+        if(!state.localStream) return;
+        state.mutedVideo = !state.mutedVideo;
+        state.localStream.getVideoTracks().forEach(track => track.enabled = !state.mutedVideo);
+        muteVideoBtn.textContent = state.mutedVideo ? "📵" : "📷";
+      }
+
+    })();
+  </script>
+</body>
+</html>

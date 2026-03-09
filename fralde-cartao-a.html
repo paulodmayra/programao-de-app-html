@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI-Powered Complex Credit Card Fraud Detection</title>
+  <meta name="description" content="Demo interativa de detecção de fraude em cartão de crédito com múltiplas variáveis e modelos complexos simulados." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #f9fafb;
+      --paper: #fff;
+      --ink: #222;
+      --muted: #555;
+      --accent: #d32f2f;
+      --radius: 16px;
+      --shadow: 0 14px 40px rgba(0,0,0,.08);
+      --max-width: 960px;
+      --ease: cubic-bezier(.2,.8,.2,1);
+      --font-sans: "IBM Plex Sans", system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif;
+      --font-serif: "Fraunces", serif;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    main {
+      background: var(--paper);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      max-width: var(--max-width);
+      width: 100%;
+      padding: 2rem 2.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 2.6rem;
+      margin-top: 0;
+      margin-bottom: 1rem;
+      color: var(--accent);
+      text-align: center;
+    }
+    p {
+      margin-top: 0;
+      margin-bottom: 2rem;
+      color: var(--muted);
+      font-size: 1rem;
+      text-align: center;
+    }
+    form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+      gap: 1.2rem 2rem;
+      margin-bottom: 2rem;
+    }
+    label {
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      display: block;
+      color: var(--ink);
+    }
+    input[type=number], select {
+      width: 100%;
+      padding: 0.5rem 0.7rem;
+      font-size: 1rem;
+      border-radius: 12px;
+      border: 1px solid #ccc;
+      transition: border-color 0.3s var(--ease);
+    }
+    input[type=number]:focus, select:focus {
+      border-color: var(--accent);
+      outline: none;
+      box-shadow: 0 0 6px var(--accent);
+    }
+    button {
+      grid-column: 1 / -1;
+      background-color: var(--accent);
+      color: white;
+      border: none;
+      padding: 0.85rem 1.2rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background-color 0.3s var(--ease);
+    }
+    button:hover {
+      background-color: #a02727;
+    }
+    .result {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 1rem;
+    }
+    .metrics {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+    .metric {
+      background: #fdecea;
+      padding: 1rem 1.5rem;
+      border-radius: var(--radius);
+      box-shadow: 0 4px 12px rgba(211,47,47,.15);
+      min-width: 140px;
+      text-align: center;
+      color: var(--accent);
+    }
+    .metric h4 {
+      margin: 0 0 0.5rem;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+    .metric p {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+    canvas {
+      max-width: 100%;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      background: white;
+      display: block;
+      margin: 0 auto;
+      height: 400px !important;
+    }
+  </style>
+</head>
+<body>
+  <main role="main" aria-label="AI-Powered Complex Credit Card Fraud Detection Demo">
+    <h1>Detecção Complexa de Fraude em Cartão de Crédito</h1>
+    <p>Modelo avançado simulando múltiplas variáveis e técnicas para detectar fraudes em transações de cartão de crédito.</p>
+
+    <form id="fraudForm" aria-label="Formulário de entrada de dados da transação">
+      <div>
+        <label for="amount">Valor da transação (R$)</label>
+        <input type="number" id="amount" name="amount" min="0" step="0.01" value="100.00" required />
+      </div>
+      <div>
+        <label for="time">Hora do dia (0-23)</label>
+        <input type="number" id="time" name="time" min="0" max="23" value="14" required />
+      </div>
+      <div>
+        <label for="location">Local da transação</label>
+        <select id="location" name="location" required>
+          <option value="online" selected>Online</option>
+          <option value="store">Loja física</option>
+          <option value="atm">Caixa eletrônico</option>
+        </select>
+      </div>
+      <div>
+        <label for="device">Dispositivo usado</label>
+        <select id="device" name="device" required>
+          <option value="mobile" selected>Mobile</option>
+          <option value="desktop">Desktop</option>
+          <option value="pos">POS</option>
+        </select>
+      </div>
+      <div>
+        <label for="previous_fraud">Histórico de fraude do usuário</label>
+        <select id="previous_fraud" name="previous_fraud" required>
+          <option value="0" selected>Não</option>
+          <option value="1">Sim</option>
+        </select>
+      </div>
+      <div>
+        <label for="transaction_type">Tipo de transação</label>
+        <select id="transaction_type" name="transaction_type" required>
+          <option value="purchase" selected>Compra</option>
+          <option value="withdrawal">Saque</option>
+          <option value="transfer">Transferência</option>
+          <option value="payment">Pagamento</option>
+        </select>
+      </div>
+      <div>
+        <label for="merchant_category">Categoria do comerciante</label>
+        <select id="merchant_category" name="merchant_category" required>
+          <option value="retail" selected>Varejo</option>
+          <option value="food">Alimentação</option>
+          <option value="travel">Viagem</option>
+          <option value="entertainment">Entretenimento</option>
+          <option value="others">Outros</option>
+        </select>
+      </div>
+      <button type="submit" aria-label="Prever se a transação é fraudulenta">Detectar Fraude</button>
+    </form>
+
+    <div class="result" aria-live="polite" aria-atomic="true" id="predictionResult">Resultado: —</div>
+
+    <div class="metrics" aria-label="Métricas do modelo">
+      <div class="metric">
+        <h4>Acurácia</h4>
+        <p id="accuracy">—</p>
+      </div>
+      <div class="metric">
+        <h4>Precisão</h4>
+        <p id="precision">—</p>
+      </div>
+      <div class="metric">
+        <h4>Recall</h4>
+        <p id="recall">—</p>
+      </div>
+      <div class="metric">
+        <h4>F1-Score</h4>
+        <p id="f1score">—</p>
+      </div>
+    </div>
+
+    <canvas id="rocChart" aria-label="Curva ROC do modelo"></canvas>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // Funções de codificação e normalização
+    function normalizeAmount(amount) {
+      return Math.min(amount / 5000, 1);
+    }
+    function encodeLocation(loc) {
+      return {
+        online: [1,0,0],
+        store: [0,1,0],
+        atm: [0,0,1]
+      }[loc] || [0,0,0];
+    }
+    function encodeDevice(dev) {
+      return {
+        mobile: [1,0,0],
+        desktop: [0,1,0],
+        pos: [0,0,1]
+      }[dev] || [0,0,0];
+    }
+    function encodePreviousFraud(val) {
+      return val === 1 ? 1 : 0;
+    }
+    function encodeTransactionType(tt) {
+      return {
+        purchase: [1,0,0,0],
+        withdrawal: [0,1,0,0],
+        transfer: [0,0,1,0],
+        payment: [0,0,0,1]
+      }[tt] || [0,0,0,0];
+    }
+    function encodeMerchantCategory(cat) {
+      return {
+        retail: [1,0,0,0,0],
+        food: [0,1,0,0,0],
+        travel: [0,0,1,0,0],
+        entertainment: [0,0,0,1,0],
+        others: [0,0,0,0,1]
+      }[cat] || [0,0,0,0,0];
+    }
+    function encodeTime(t) {
+      const rad = (t / 24) * 2 * Math.PI;
+      return [Math.sin(rad), Math.cos(rad)];
+    }
+    function sigmoid(z) {
+      return 1 / (1 + Math.exp(-z));
+    }
+
+    // Coeficientes simulados para modelo complexo (intercept + 23 features)
+    // Ordem: intercept, amount, time_sin, time_cos,
+    // loc_online, loc_store, loc_atm,
+    // dev_mobile, dev_desktop, dev_pos,
+    // previous_fraud,
+    // transaction_type (4),
+    // merchant_category (5)
+    const coefficients = [
+      -4.0, 5.0, 0.9, -0.7,
+      0.6, -0.4, -0.3,
+      0.5, -0.2, -0.4,
+      3.0,
+      0.8, -0.5, 0.3, -0.2,
+      0.7, -0.3, 0.2, -0.1, 0.0
+    ];
+
+    function predict(features) {
+      let z = coefficients[0];
+      for(let i=0; i<features.length; i++) {
+        z += coefficients[i+1] * features[i];
+      }
+      return sigmoid(z);
+    }
+
+    // Métricas simuladas para demo
+    const metrics = {
+      accuracy: 0.97,
+      precision: 0.91,
+      recall: 0.88,
+      f1score: 0.89,
+      roc: [
+        {fpr: 0.0, tpr: 0.0},
+        {fpr: 0.05, tpr: 0.75},
+        {fpr: 0.15, tpr: 0.88},
+        {fpr: 0.25, tpr: 0.94},
+        {fpr: 0.35, tpr: 0.97},
+        {fpr: 0.5, tpr: 0.99},
+        {fpr: 1.0, tpr: 1.0}
+      ]
+    };
+
+    function updateMetrics() {
+      document.getElementById('accuracy').textContent = (metrics.accuracy * 100).toFixed(1) + '%';
+      document.getElementById('precision').textContent = (metrics.precision * 100).toFixed(1) + '%';
+      document.getElementById('recall').textContent = (metrics.recall * 100).toFixed(1) + '%';
+      document.getElementById('f1score').textContent = (metrics.f1score * 100).toFixed(1) + '%';
+    }
+
+    let rocChart = null;
+    function renderROC() {
+      const ctx = document.getElementById('rocChart').getContext('2d');
+      if(rocChart) rocChart.destroy();
+
+      rocChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: metrics.roc.map(p => p.fpr),
+          datasets: [{
+            label: 'Curva ROC',
+            data: metrics.roc.map(p => ({x: p.fpr, y: p.tpr})),
+            borderColor: 'rgba(211,47,47,0.85)',
+            backgroundColor: 'rgba(211,47,47,0.3)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 4,
+            showLine: true,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              type: 'linear',
+              min: 0,
+              max: 1,
+              title: { display: true, text: 'Falso Positivo (FPR)' }
+            },
+            y: {
+              min: 0,
+              max: 1,
+              title: { display: true, text: 'Verdadeiro Positivo (TPR)' }
+            }
+          },
+          plugins: {
+            legend: { position: 'top' },
+            tooltip: { mode: 'nearest' }
+          }
+        }
+      });
+    }
+
+    const form = document.getElementById('fraudForm');
+    const resultEl = document.getElementById('predictionResult');
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+
+      const amount = parseFloat(form.amount.value);
+      const time = parseInt(form.time.value, 10);
+      const location = form.location.value;
+      const device = form.device.value;
+      const previousFraud = parseInt(form.previous_fraud.value, 10);
+      const transactionType = form.transaction_type.value;
+      const merchantCategory = form.merchant_category.value;
+
+      const features = [
+        normalizeAmount(amount),
+        ...encodeTime(time),
+        ...encodeLocation(location),
+        ...encodeDevice(device),
+        encodePreviousFraud(previousFraud),
+        ...encodeTransactionType(transactionType),
+        ...encodeMerchantCategory(merchantCategory)
+      ];
+
+      const prob = predict(features);
+      const isFraud = prob > 0.5;
+
+      resultEl.textContent = `Probabilidade de fraude: ${(prob*100).toFixed(2)}% — Transação ${isFraud ? 'FRAUDULENTA' : 'LEGÍTIMA'}`;
+
+      updateMetrics();
+      renderROC();
+    });
+
+    updateMetrics();
+    renderROC();
+  </script>
+</body>
+</html>

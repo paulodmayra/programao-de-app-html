@@ -1,0 +1,1635 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Oráculo CSV — Análise e sugestões para 15 números</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300,400,600,700&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* Mesmos estilos do exemplo anterior, para manter visual consistente */
+    :root{
+      --bg: #faf7f0;
+      --paper: #fffdf8;
+      --ink: #171412;
+      --muted: rgba(23,20,18,.68);
+      --hair: rgba(23,20,18,.14);
+
+      --accent: #0a5b4f;
+      --accent2:#c0562a;
+      --accent3:#2d3f9b;
+      --gold: #b08d57;
+
+      --shadow: 0 18px 50px rgba(23,20,18,.12);
+      --shadow2: 0 10px 30px rgba(23,20,18,.10);
+      --radius: 18px;
+
+      --max: 1200px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      color:var(--ink);
+      background:
+        radial-gradient(1200px 700px at 15% -10%, rgba(10,91,79,.10), transparent 55%),
+        radial-gradient(900px 600px at 85% 10%, rgba(192,86,42,.10), transparent 58%),
+        radial-gradient(900px 700px at 70% 110%, rgba(45,63,155,.10), transparent 60%),
+        linear-gradient(180deg, var(--bg), #f6f2e8 70%, #f3efe4);
+      font-family: "Manrope", system-ui, -apple-system, Segoe UI, sans-serif;
+      line-height:1.35;
+      overflow-x:hidden;
+    }
+
+    body:before{
+      content:"";
+      position:fixed; inset:0;
+      pointer-events:none;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E");
+      mix-blend-mode:multiply;
+      opacity:.25;
+    }
+
+    a{ color:inherit; text-decoration:none; }
+    button, input, select{ font:inherit; }
+
+    .wrap{ max-width:var(--max); margin:0 auto; padding:28px 18px 80px; position:relative; }
+
+    header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:16px;
+      position:sticky;
+      top:0;
+      z-index:30;
+      padding:16px 0 10px;
+      backdrop-filter: blur(10px);
+      background: linear-gradient(180deg, rgba(250,247,240,.78), rgba(250,247,240,.35));
+      border-bottom: 1px solid rgba(23,20,18,.08);
+    }
+
+    .brand{
+      display:flex;
+      align-items:baseline;
+      gap:10px;
+      padding-left:2px;
+    }
+    .mark{
+      width:14px; height:14px;
+      border-radius: 5px;
+      background:
+        conic-gradient(from 190deg, var(--accent), var(--accent2), var(--accent3), var(--accent));
+      box-shadow: 0 8px 18px rgba(23,20,18,.18);
+      transform: translateY(-1px);
+    }
+    .brand h1{
+      margin:0;
+      font-family:"Fraunces", serif;
+      font-weight:700;
+      letter-spacing:-.02em;
+      font-size: clamp(18px, 2.2vw, 22px);
+    }
+    .brand small{
+      display:block;
+      margin-top:2px;
+      color:var(--muted);
+      font-size:12px;
+      letter-spacing:.06em;
+      text-transform:uppercase;
+    }
+
+    .topActions{
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+
+    .pill{
+      border:1px solid rgba(23,20,18,.14);
+      background: rgba(255,253,248,.70);
+      border-radius: 999px;
+      padding:9px 12px;
+      box-shadow: 0 10px 30px rgba(23,20,18,.06);
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .pill .dot{
+      width:9px; height:9px; border-radius:999px;
+      background: rgba(23,20,18,.18);
+    }
+    .pill strong{ font-weight:700; }
+    .pill span{ color:var(--muted); font-size:13px; }
+
+    .btn{
+      border:1px solid rgba(23,20,18,.18);
+      background: rgba(255,253,248,.75);
+      border-radius: 999px;
+      padding:10px 14px;
+      cursor:pointer;
+      box-shadow: 0 12px 30px rgba(23,20,18,.08);
+      transition: transform .15s ease, box-shadow .15s ease, background .15s ease;
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      white-space:nowrap;
+    }
+    .btn:hover{
+      transform: translateY(-1px);
+      box-shadow: 0 18px 45px rgba(23,20,18,.12);
+      background: rgba(255,253,248,.95);
+    }
+    .btn:active{ transform: translateY(0px) scale(.99); }
+    .btn.primary{
+      border-color: rgba(10,91,79,.35);
+      background:
+        linear-gradient(180deg, rgba(10,91,79,.13), rgba(10,91,79,.06));
+    }
+    .btn.primary .ic{ color: var(--accent); }
+    .btn.danger{
+      border-color: rgba(192,86,42,.35);
+      background: linear-gradient(180deg, rgba(192,86,42,.13), rgba(192,86,42,.06));
+    }
+    .btn.danger .ic{ color: var(--accent2); }
+
+    .ic{ width:16px; height:16px; display:inline-block; }
+
+    .hero{
+      padding: 26px 0 20px;
+      display:grid;
+      grid-template-columns: 1.3fr .9fr;
+      gap: 18px;
+      align-items:stretch;
+    }
+    .heroMain{
+      padding: 24px 22px;
+      border-radius: var(--radius);
+      background:
+        linear-gradient(180deg, rgba(255,253,248,.86), rgba(255,253,248,.62));
+      border: 1px solid rgba(23,20,18,.12);
+      box-shadow: var(--shadow);
+      position:relative;
+      overflow:hidden;
+    }
+    .heroMain:before{
+      content:"";
+      position:absolute;
+      inset:-40px -60px auto auto;
+      width: 260px; height: 260px;
+      background:
+        radial-gradient(circle at 35% 35%, rgba(10,91,79,.28), transparent 60%),
+        radial-gradient(circle at 70% 70%, rgba(192,86,42,.22), transparent 62%),
+        radial-gradient(circle at 40% 80%, rgba(45,63,155,.18), transparent 60%);
+      filter: blur(2px);
+      transform: rotate(18deg);
+      opacity:.9;
+      pointer-events:none;
+    }
+    .kicker{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing:.12em;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+    .kicker .line{
+      flex:1;
+      height:1px;
+      background: linear-gradient(90deg, rgba(23,20,18,.18), transparent);
+    }
+    .heroMain h2{
+      margin: 0 0 10px;
+      font-family:"Fraunces", serif;
+      letter-spacing:-.03em;
+      line-height:1.03;
+      font-size: clamp(30px, 4.6vw, 54px);
+    }
+    .heroMain p{
+      margin:0;
+      color: var(--muted);
+      font-size: clamp(14px, 1.6vw, 16px);
+      max-width: 70ch;
+    }
+    .heroRow{
+      margin-top: 18px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+    }
+    .hint{
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 10px 12px;
+      border: 1px dashed rgba(23,20,18,.22);
+      border-radius: 14px;
+      background: rgba(255,253,248,.55);
+    }
+
+    .heroSide{
+      padding: 18px 18px;
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(23,20,18,.82), rgba(23,20,18,.92));
+      color: #fff;
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: var(--shadow2);
+      position:relative;
+      overflow:hidden;
+    }
+    .heroSide:before{
+      content:"";
+      position:absolute; inset:-120px -120px auto auto;
+      width: 320px; height: 320px;
+      background: conic-gradient(from 210deg, rgba(176,141,87,.28), rgba(10,91,79,.28), rgba(192,86,42,.26), rgba(45,63,155,.24), rgba(176,141,87,.28));
+      filter: blur(14px);
+      opacity:.65;
+      transform: rotate(-18deg);
+    }
+    .sideTitle{
+      font-family:"Fraunces", serif;
+      margin:0 0 6px;
+      font-size: 18px;
+      letter-spacing:-.02em;
+      position:relative;
+    }
+    .sideText{
+      margin:0 0 14px;
+      color: rgba(255,255,255,.75);
+      font-size: 13px;
+      position:relative;
+    }
+
+    .fileZone{
+      position:relative;
+      border-radius: 16px;
+      border: 1px dashed rgba(255,255,255,.30);
+      background: rgba(255,255,255,.06);
+      padding: 14px;
+      overflow:hidden;
+    }
+    .fileZone .row{
+      display:flex; gap:10px; align-items:center; justify-content:space-between;
+      flex-wrap:wrap;
+      position:relative;
+    }
+    .fileZone label{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      cursor:pointer;
+      user-select:none;
+    }
+    .fileZone input[type="file"]{ display:none; }
+    .fileMeta{
+      font-size: 12.5px;
+      color: rgba(255,255,255,.72);
+      margin-top: 10px;
+      position:relative;
+    }
+
+    main{
+      margin-top: 12px;
+      display:grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 18px;
+      align-items:start;
+    }
+
+    section{
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,253,248,.86), rgba(255,253,248,.62));
+      border: 1px solid rgba(23,20,18,.12);
+      box-shadow: var(--shadow2);
+      overflow:hidden;
+    }
+
+    .secHead{
+      padding: 16px 18px;
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:12px;
+      border-bottom: 1px solid rgba(23,20,18,.10);
+      background:
+        linear-gradient(180deg, rgba(255,253,248,.94), rgba(255,253,248,.70));
+    }
+    .secHead h3{
+      margin:0;
+      font-family:"Fraunces", serif;
+      letter-spacing:-.02em;
+      font-size: 18px;
+    }
+    .secHead p{
+      margin:0;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .content{
+      padding: 16px 18px 18px;
+    }
+
+    .controls{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .field{
+      padding: 12px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(23,20,18,.12);
+      background: rgba(255,253,248,.70);
+    }
+    .field label{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      margin-bottom: 8px;
+    }
+    .field label .val{
+      text-transform:none;
+      letter-spacing:0;
+      color: rgba(23,20,18,.78);
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+
+    input[type="number"], input[type="text"], select{
+      width:100%;
+      padding: 11px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(23,20,18,.14);
+      background: rgba(255,255,255,.75);
+      color: var(--ink);
+      outline:none;
+      transition: box-shadow .15s ease, transform .15s ease, border-color .15s ease;
+    }
+    input[type="number"]:focus, input[type="text"]:focus, select:focus{
+      border-color: rgba(10,91,79,.35);
+      box-shadow: 0 0 0 4px rgba(10,91,79,.10);
+    }
+
+    .rowBtns{
+      margin-top: 12px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+    }
+
+    .toggle{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(23,20,18,.14);
+      background: rgba(255,253,248,.65);
+    }
+    .toggle input{ width:18px; height:18px; accent-color: var(--accent); }
+
+    .results{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .numbers{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      align-items:center;
+    }
+    .ball{
+      width: 42px; height: 42px;
+      border-radius: 999px;
+      display:grid;
+      place-items:center;
+      font-weight: 800;
+      letter-spacing:-.02em;
+      border: 1px solid rgba(23,20,18,.16);
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.92), rgba(255,255,255,.55) 55%, rgba(10,91,79,.10) 100%),
+        linear-gradient(180deg, rgba(255,253,248,.90), rgba(255,253,248,.60));
+      box-shadow: 0 14px 28px rgba(23,20,18,.10);
+      transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+    }
+    .ball:hover{
+      transform: translateY(-2px) rotate(-1deg);
+      box-shadow: 0 18px 40px rgba(23,20,18,.14);
+      filter: saturate(1.05);
+    }
+    .ball.alt{
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.92), rgba(255,255,255,.55) 55%, rgba(192,86,42,.12) 100%),
+        linear-gradient(180deg, rgba(255,253,248,.90), rgba(255,253,248,.60));
+    }
+    .ball.rare{
+      outline: 2px solid rgba(176,141,87,.35);
+      box-shadow: 0 18px 44px rgba(176,141,87,.16), 0 14px 28px rgba(23,20,18,.10);
+    }
+
+    .statsGrid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .stat{
+      border-radius: 16px;
+      border: 1px solid rgba(23,20,18,.12);
+      background: rgba(255,253,248,.70);
+      padding: 12px 12px;
+    }
+    .stat .k {
+      font-size: 12px;
+      text-transform:uppercase;
+      letter-spacing:.09em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .stat .v {
+      font-family:"Fraunces", serif;
+      font-size: 22px;
+      letter-spacing:-.02em;
+      margin:0;
+    }
+    .stat .s {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .freq{
+      margin-top: 12px;
+      border-top: 1px solid rgba(23,20,18,.10);
+      padding-top: 12px;
+    }
+    .freqHeader{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom: 10px;
+    }
+    .freqHeader h4{
+      margin:0;
+      font-family:"Fraunces", serif;
+      letter-spacing:-.02em;
+      font-size: 16px;
+    }
+    .freqHeader .mini{
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .freqList{
+      display:grid;
+      gap: 8px;
+    }
+    .freqItem{
+      display:grid;
+      grid-template-columns: 52px 1fr 56px;
+      gap: 10px;
+      align-items:center;
+      padding: 10px 10px;
+      border: 1px solid rgba(23,20,18,.10);
+      border-radius: 16px;
+      background: rgba(255,255,255,.55);
+    }
+    .chip{
+      width: 44px; height: 34px;
+      border-radius: 999px;
+      display:grid;
+      place-items:center;
+      font-weight: 800;
+      border: 1px solid rgba(23,20,18,.14);
+      background: rgba(255,253,248,.85);
+    }
+    .bar{
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(23,20,18,.10);
+      overflow:hidden;
+      position:relative;
+    }
+    .bar > i{
+      display:block;
+      height:100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(10,91,79,.85), rgba(192,86,42,.80));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.18);
+      transition: width .6s cubic-bezier(.2,.9,.2,1);
+    }
+    .count{
+      text-align:right;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .preview{
+      border-top: 1px solid rgba(23,20,18,.10);
+      margin-top: 12px;
+      padding-top: 12px;
+    }
+    .tableWrap{
+      border-radius: 16px;
+      border: 1px solid rgba(23,20,18,.12);
+      background: rgba(255,255,255,.55);
+      overflow:auto;
+      max-height: 320px;
+    }
+    table{
+      width:100%;
+      border-collapse: separate;
+      border-spacing:0;
+      min-width: 520px;
+    }
+    thead th{
+      position:sticky; top:0;
+      background: rgba(255,253,248,.95);
+      border-bottom: 1px solid rgba(23,20,18,.10);
+      padding: 10px 10px;
+      text-align:left;
+      font-size: 12px;
+      text-transform:uppercase;
+      letter-spacing:.10em;
+      color: var(--muted);
+      backdrop-filter: blur(8px);
+    }
+    tbody td{
+      padding: 10px 10px;
+      border-bottom: 1px solid rgba(23,20,18,.06);
+      font-size: 13.5px;
+      color: rgba(23,20,18,.86);
+      font-variant-numeric: tabular-nums;
+      white-space:nowrap;
+    }
+    tbody tr:hover td{ background: rgba(10,91,79,.06); }
+
+    footer{
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(23,20,18,.10);
+      color: var(--muted);
+      font-size: 12.5px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      justify-content:space-between;
+    }
+
+    .reveal{
+      opacity:0;
+      transform: translateY(10px);
+      animation: up .7s cubic-bezier(.2,.9,.2,1) forwards;
+    }
+    @keyframes up{
+      to{ opacity:1; transform: translateY(0); }
+    }
+
+    @media (max-width: 980px){
+      .hero{ grid-template-columns: 1fr; }
+      main{ grid-template-columns: 1fr; }
+      table{ min-width: 480px; }
+    }
+    @media (max-width: 520px){
+      .controls{ grid-template-columns: 1fr; }
+      .freqItem{ grid-template-columns: 46px 1fr 44px; }
+      .ball{ width: 40px; height: 40px; }
+      .topActions{ display:none; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header aria-label="Barra superior">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div>
+          <h1>Oráculo CSV</h1>
+          <small>análise e sugestões para 15 números</small>
+        </div>
+      </div>
+
+      <div class="topActions">
+        <div class="pill" id="statusPill" title="Status do arquivo">
+          <span class="dot" id="statusDot" aria-hidden="true"></span>
+          <span><strong id="statusText">Sem arquivo</strong> · <span id="statusSub">importe um CSV</span></span>
+        </div>
+        <button class="btn" id="btnDemo" type="button" title="Carregar um exemplo local (sem internet)">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M7 7h10M7 12h10M7 17h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Usar demo
+        </button>
+        <button class="btn danger" id="btnReset" type="button" title="Limpar dados e voltar ao início">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M9 9l6 6M15 9l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Resetar
+        </button>
+      </div>
+    </header>
+
+    <section class="hero" aria-label="Introdução">
+      <div class="heroMain reveal" style="animation-delay:.05s">
+        <div class="kicker">
+          <span>CSV → Frequência → Sugestões</span>
+          <span class="line" aria-hidden="true"></span>
+        </div>
+        <h2>Leia um CSV, analise padrões e gere <span style="color:var(--accent)">muitas possibilidades</span> de números para sorteio.</h2>
+        <p>
+          Importe um arquivo CSV com histórico de sorteios (qualquer formato com números). A ferramenta identifica números,
+          calcula frequência, “atraso” (quantos sorteios desde a última aparição) e cria sugestões por estratégias diferentes.
+        </p>
+        <div class="heroRow">
+          <span class="hint"><strong>Dica:</strong> o CSV pode ter separador “,” ou “;”. Números podem estar em colunas ou misturados em texto.</span>
+          <span class="hint"><strong>Privacidade:</strong> tudo roda no seu navegador. Nenhum dado é enviado.</span>
+        </div>
+      </div>
+
+      <aside class="heroSide reveal" style="animation-delay:.12s" aria-label="Importação de CSV">
+        <h3 class="sideTitle">Importar CSV</h3>
+        <p class="sideText">Escolha o arquivo e depois configure o intervalo de números (ex.: 1–15).</p>
+
+        <div class="fileZone" id="dropZone" role="region" aria-label="Área de upload (arrastar e soltar)">
+          <div class="row">
+            <label class="btn primary" for="fileInput">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 3v10m0 0l4-4m-4 4l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M5 15v3a3 3 0 003 3h8a3 3 0 003-3v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              Selecionar arquivo
+            </label>
+            <button class="btn" id="btnPaste" type="button" title="Colar CSV manualmente">
+              <svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M8 7h8M8 11h8M8 15h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M7 3h10v4H7V3z" stroke="currentColor" stroke-width="2" fill="none"/>
+                <path d="M6 7H5a2 2 0 00-2 2v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              Colar texto
+            </button>
+            <input id="fileInput" type="file" accept=".csv,text/csv" />
+          </div>
+          <div class="fileMeta" id="fileMeta">
+            Arraste e solte aqui, ou clique em <strong>Selecionar arquivo</strong>.
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <main aria-label="Análises e sugestões">
+      <section class="reveal" style="animation-delay:.18s">
+        <div class="secHead">
+          <div>
+            <h3>Gerador de possibilidades</h3>
+            <p>Escolha estratégia e gere várias combinações (com filtros).</p>
+          </div>
+          <div style="text-align:right">
+            <p style="margin:0; font-size:12.5px; color:var(--muted)">Baseado no histórico importado</p>
+          </div>
+        </div>
+
+        <div class="content">
+          <div class="controls" aria-label="Configurações do gerador">
+            <div class="field">
+              <label for="minN">Intervalo <span class="val" id="rangeLabel">1–60</span></label>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                <input id="minN" type="number" min="1" value="1" max="15" />
+                <input id="maxN" type="number" min="2" value="15" max="15" />
+              </div>
+              <div style="margin-top:8px; color:var(--muted); font-size:12.5px">
+                Ajuste para o seu jogo (ex.: 1–15).
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="pickK">Qtd. por jogo <span class="val" id="pickLabel">15</span></label>
+              <input id="pickK" type="number" min="2" max="15" value="15" />
+              <div style="margin-top:8px; color:var(--muted); font-size:12.5px">
+                Quantos números em cada sugestão.
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="strategy">Estratégia <span class="val" id="strategyLabel">Misto (freq + atraso)</span></label>
+              <select id="strategy">
+                <option value="mixed" selected>Misto (freq + atraso)</option>
+                <option value="hot">Quentes (mais frequentes)</option>
+                <option value="cold">Frios (menos frequentes)</option>
+                <option value="overdue">Atrasados (há mais tempo sem sair)</option>
+                <option value="balanced">Balanceado (metade quente, metade fria)</option>
+                <option value="uniform">Aleatório puro (uniforme)</option>
+              </select>
+              <div style="margin-top:8px; color:var(--muted); font-size:12.5px">
+                “Atrasados” usa o último sorteio como referência.
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="gamesCount">Possibilidades <span class="val" id="gamesLabel">12</span></label>
+              <input id="gamesCount" type="number" min="1" max="200" value="12" />
+              <div style="margin-top:8px; color:var(--muted); font-size:12.5px">
+                Gera várias combinações de uma vez (até 200).
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="seedText">Semente (opcional) <span class="val" id="seedLabel">—</span></label>
+              <input id="seedText" type="text" placeholder="Ex.: meu-jogo-2026" />
+              <div style="margin-top:8px; color:var(--muted); font-size:12.5px">
+                Mantém resultados repetíveis com a mesma semente.
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="avoidLastN">Evitar últimos <span class="val" id="avoidLabel">0 sorteios</span></label>
+              <input id="avoidLastN" type="number" min="0" max="1000" value="0" />
+              <div style="margin-top:8px; color:var(--muted); font-size:12.5px">
+                Filtra números que apareceram nos N sorteios mais recentes.
+              </div>
+            </div>
+          </div>
+
+          <div class="rowBtns">
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+              <button class="btn primary" id="btnGenerate" type="button">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 2v4M12 18v4M4 12H2M22 12h-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M7.5 7.5l-2-2M18.5 18.5l-2-2M16.5 7.5l2-2M5.5 18.5l2-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M12 7a5 5 0 100 10 5 5 0 000-10z" stroke="currentColor" stroke-width="2"/>
+                </svg>
+                Gerar sugestões
+              </button>
+              <button class="btn" id="btnCopy" type="button" title="Copiar para a área de transferência">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M8 8h10v12H8V8z" stroke="currentColor" stroke-width="2"/>
+                  <path d="M6 16H5a1 1 0 01-1-1V5a1 1 0 011-1h10a1 1 0 011 1v1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                Copiar
+              </button>
+              <div class="toggle" title="Evita números repetidos dentro do mesmo jogo">
+                <input id="noRepeat" type="checkbox" checked />
+                <label for="noRepeat" style="cursor:pointer; user-select:none; color:var(--muted); font-size:13px;">
+                  Sem repetição no jogo
+                </label>
+              </div>
+            </div>
+
+            <div class="pill" style="gap:8px">
+              <span class="dot" id="dataDot" aria-hidden="true"></span>
+              <span><strong id="dataQuality">Sem dados</strong> · <span id="dataDetails">importe CSV ou use demo</span></span>
+            </div>
+          </div>
+
+          <div class="results" style="margin-top:14px">
+            <div class="stat" aria-label="Sugestões geradas">
+              <div class="k">Saída</div>
+              <div id="outputArea" style="display:grid; gap:12px;">
+                <div style="color:var(--muted); font-size:13.5px">
+                  Ainda não há sugestões. Importe um CSV (ou use demo) e clique em <strong>Gerar sugestões</strong>.
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <section class="reveal" style="animation-delay:.24s">
+        <div class="secHead">
+          <div>
+            <h3>Análise do histórico</h3>
+            <p>Frequência, atraso e visão rápida do CSV.</p>
+          </div>
+          <div style="text-align:right">
+            <p style="margin:0; font-size:12.5px; color:var(--muted)">
+              Linhas: <strong id="rowsCount">0</strong> · Números: <strong id="numsCount">0</strong>
+            </p>
+          </div>
+        </div>
+
+        <div class="content">
+          <div class="statsGrid" aria-label="Estatísticas">
+            <div class="stat">
+              <div class="k">Número mais frequente</div>
+              <p class="v" id="mostFreq">—</p>
+              <div class="s" id="mostFreqSub">Importe um CSV para calcular.</div>
+            </div>
+            <div class="stat">
+              <div class="k">Mais “atrasado”</div>
+              <p class="v" id="mostOverdue">—</p>
+              <div class="s" id="mostOverdueSub">Atraso em sorteios desde a última aparição.</div>
+            </div>
+            <div class="stat">
+              <div class="k">Cobertura do intervalo</div>
+              <p class="v" id="coverage">—</p>
+              <div class="s" id="coverageSub">Quantos números do intervalo já apareceram.</div>
+            </div>
+            <div class="stat">
+              <div class="k">Separador detectado</div>
+              <p class="v" id="delimiter">—</p>
+              <div class="s" id="delimiterSub">“,” ou “;” (pode haver mistura).</div>
+            </div>
+          </div>
+
+          <div class="freq" aria-label="Ranking de frequências">
+            <div class="freqHeader">
+              <h4>Top frequências</h4>
+              <div class="mini">
+                Mostrar:
+                <select id="topN" style="width:auto; padding:8px 10px; border-radius:999px;">
+                  <option value="10" selected>10</option>
+                  <option value="15">15</option>
+                  <option value="25">25</option>
+                  <option value="40">40</option>
+                </select>
+              </div>
+            </div>
+            <div class="freqList" id="freqList">
+              <div style="color:var(--muted); font-size:13.5px">
+                Nenhuma frequência ainda. Carregue um histórico.
+              </div>
+            </div>
+          </div>
+
+          <div class="preview" aria-label="Prévia do CSV">
+            <div class="freqHeader" style="margin-bottom:10px">
+              <h4>Prévia (primeiras linhas)</h4>
+              <div class="mini">
+                Linhas:
+                <select id="previewN" style="width:auto; padding:8px 10px; border-radius:999px;">
+                  <option value="5" selected>5</option>
+                  <option value="10">10</option>
+                  <option value="20">20</option>
+                </select>
+              </div>
+            </div>
+            <div class="tableWrap" role="region" aria-label="Tabela com prévia do CSV">
+              <table>
+                <thead id="thead"></thead>
+                <tbody id="tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <footer>
+            <span><strong>Nota:</strong> isto não “prevê” sorteios; apenas gera sugestões com base em heurísticas do histórico.</span>
+            <span>Feito para funcionar offline · Sem imagens externas</span>
+          </footer>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="pasteDialog" style="border:none; border-radius:18px; padding:0; max-width:900px; width: min(900px, calc(100vw - 28px)); box-shadow: 0 30px 90px rgba(0,0,0,.35);">
+    <form method="dialog" style="margin:0">
+      <div style="padding:16px 16px; background:linear-gradient(180deg, rgba(255,253,248,.96), rgba(255,253,248,.78)); border-bottom:1px solid rgba(23,20,18,.12); display:flex; justify-content:space-between; align-items:center; gap:12px;">
+        <div>
+          <div style="font-family:'Fraunces',serif; font-size:18px; letter-spacing:-.02em;">Colar CSV</div>
+          <div style="color:rgba(23,20,18,.65); font-size:12.5px;">Cole o conteúdo do CSV aqui (primeira linha pode ser cabeçalho).</div>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <button class="btn" value="cancel" type="submit">Fechar</button>
+          <button class="btn primary" id="btnUsePasted" value="default" type="submit">Usar este CSV</button>
+        </div>
+      </div>
+      <div style="padding:14px 16px; background:rgba(250,247,240,.9);">
+        <textarea id="pasteArea" rows="14" style="width:100%; padding:12px 12px; border-radius:16px; border:1px solid rgba(23,20,18,.16); background:rgba(255,255,255,.78); resize:vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; font-size:12.5px; line-height:1.45;"></textarea>
+        <div style="margin-top:10px; color:rgba(23,20,18,.65); font-size:12.5px;">
+          Dica: se seu CSV usa “;”, cole assim mesmo. A detecção é automática.
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    // Mesmas funções utilitárias e lógica do exemplo anterior, com ajustes para intervalo máximo 15
+
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+    function clamp(n, a, b){ return Math.max(a, Math.min(b, n)); }
+
+    function hash32(str){
+      let h = 0x811c9dc5;
+      for (let i=0;i<str.length;i++){
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+      }
+      return h >>> 0;
+    }
+    function mulberry32(seed){
+      let a = seed >>> 0;
+      return function(){
+        a |= 0; a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      }
+    }
+
+    function detectDelimiter(text){
+      const lines = text.split(/\r?\n/).filter(l => l.trim().length);
+      const sample = lines.slice(0, Math.min(20, lines.length)).join("\n");
+      const commas = (sample.match(/,/g) || []).length;
+      const semis  = (sample.match(/;/g) || []).length;
+      if (semis > commas) return ";";
+      if (commas > semis) return ",";
+      return ",";
+    }
+
+    function parseCSV(text){
+      const delimiter = detectDelimiter(text);
+      const rows = [];
+      let i=0, field="", row=[], inQuotes=false;
+
+      function pushField(){
+        row.push(field);
+        field="";
+      }
+      function pushRow(){
+        if (row.length === 1 && row[0].trim()==="") { row=[]; return; }
+        rows.push(row);
+        row=[];
+      }
+
+      while (i < text.length){
+        const c = text[i];
+
+        if (inQuotes){
+          if (c === '"'){
+            if (text[i+1] === '"'){ field += '"'; i += 2; continue; }
+            inQuotes = false; i++; continue;
+          } else {
+            field += c; i++; continue;
+          }
+        } else {
+          if (c === '"'){ inQuotes = true; i++; continue; }
+          if (c === delimiter){ pushField(); i++; continue; }
+          if (c === "\n"){ pushField(); pushRow(); i++; continue; }
+          if (c === "\r"){
+            if (text[i+1] === "\n"){ pushField(); pushRow(); i += 2; continue; }
+            pushField(); pushRow(); i++; continue;
+          }
+          field += c; i++; continue;
+        }
+      }
+      pushField();
+      if (row.length) pushRow();
+
+      return { rows, delimiter };
+    }
+
+    function extractNumbersFromRows(rows){
+      const drawsNumbers = [];
+      const flat = [];
+
+      for (const r of rows){
+        const joined = r.join(" ");
+        const matches = joined.match(/-?\d+/g);
+        const nums = (matches || [])
+          .map(s => parseInt(s, 10))
+          .filter(n => Number.isFinite(n));
+        drawsNumbers.push(nums);
+        for (const n of nums) flat.push(n);
+      }
+      return { drawsNumbers, flat };
+    }
+
+    function uniq(arr){
+      return Array.from(new Set(arr));
+    }
+
+    function sortNumericAsc(a,b){ return a-b; }
+
+    function weightedSampleNoReplace(items, weights, k, rng){
+      const arr = items.map((item, idx) => {
+        const w = Math.max(0, weights[idx] ?? 0);
+        const u = clamp(rng(), 1e-12, 1-1e-12);
+        const key = w > 0 ? Math.pow(u, 1 / w) : 0;
+        return { item, key, w };
+      });
+      arr.sort((a,b)=> b.key - a.key);
+      return arr.slice(0, k).map(x => x.item);
+    }
+
+    const state = {
+      csvText: "",
+      csv: null,
+      header: null,
+      dataRows: [],
+      drawsNumbers: [],
+      flatNumbers: [],
+      freq: new Map(),
+      lastSeenDrawIndex: new Map(),
+      computed: false
+    };
+
+    const statusDot = $("#statusDot");
+    const statusText = $("#statusText");
+    const statusSub = $("#statusSub");
+    const fileMeta = $("#fileMeta");
+    const fileInput = $("#fileInput");
+    const dropZone = $("#dropZone");
+
+    const minN = $("#minN");
+    const maxN = $("#maxN");
+    const pickK = $("#pickK");
+    const gamesCount = $("#gamesCount");
+    const avoidLastN = $("#avoidLastN");
+    const seedText = $("#seedText");
+    const strategy = $("#strategy");
+    const noRepeat = $("#noRepeat");
+
+    const rangeLabel = $("#rangeLabel");
+    const pickLabel = $("#pickLabel");
+    const gamesLabel = $("#gamesLabel");
+    const avoidLabel = $("#avoidLabel");
+    const seedLabel = $("#seedLabel");
+    const strategyLabel = $("#strategyLabel");
+
+    const rowsCount = $("#rowsCount");
+    const numsCount = $("#numsCount");
+    const mostFreq = $("#mostFreq");
+    const mostFreqSub = $("#mostFreqSub");
+    const mostOverdue = $("#mostOverdue");
+    const mostOverdueSub = $("#mostOverdueSub");
+    const coverage = $("#coverage");
+    const coverageSub = $("#coverageSub");
+    const delimiterEl = $("#delimiter");
+    const delimiterSub = $("#delimiterSub");
+
+    const freqList = $("#freqList");
+    const topN = $("#topN");
+
+    const previewN = $("#previewN");
+    const thead = $("#thead");
+    const tbody = $("#tbody");
+
+    const outputArea = $("#outputArea");
+    const btnGenerate = $("#btnGenerate");
+    const btnCopy = $("#btnCopy");
+
+    const dataDot = $("#dataDot");
+    const dataQuality = $("#dataQuality");
+    const dataDetails = $("#dataDetails");
+
+    const btnDemo = $("#btnDemo");
+    const btnReset = $("#btnReset");
+    const btnPaste = $("#btnPaste");
+
+    const pasteDialog = $("#pasteDialog");
+    const pasteArea = $("#pasteArea");
+    const btnUsePasted = $("#btnUsePasted");
+
+    function setTopStatus(kind, title, sub){
+      statusText.textContent = title;
+      statusSub.textContent = sub;
+
+      const colors = {
+        empty: "rgba(23,20,18,.22)",
+        ok: "rgba(10,91,79,.85)",
+        warn: "rgba(192,86,42,.85)"
+      };
+      statusDot.style.background = colors[kind] || colors.empty;
+    }
+
+    function setDataBadge(kind, title, sub){
+      dataQuality.textContent = title;
+      dataDetails.textContent = sub;
+
+      const colors = {
+        empty: "rgba(23,20,18,.22)",
+        ok: "rgba(10,91,79,.85)",
+        warn: "rgba(192,86,42,.85)"
+      };
+      dataDot.style.background = colors[kind] || colors.empty;
+    }
+
+    function syncLabels(){
+      const a = parseInt(minN.value || "1",10);
+      const b = parseInt(maxN.value || "15",10);
+      rangeLabel.textContent = `${a}–${b}`;
+      pickLabel.textContent = `${pickK.value || "6"}`;
+      gamesLabel.textContent = `${gamesCount.value || "12"}`;
+      avoidLabel.textContent = `${avoidLastN.value || "0"} sorteios`;
+      seedLabel.textContent = (seedText.value || "—");
+      strategyLabel.textContent = strategy.options[strategy.selectedIndex]?.textContent || "—";
+    }
+    $$("input,select").forEach(el => el.addEventListener("input", syncLabels));
+    syncLabels();
+
+    function computeStats(){
+      if (!state.csv) return;
+      const rows = state.csv.rows;
+
+      const first = rows[0] || [];
+      const firstHasNum = (first.join(" ").match(/\d/) != null);
+      state.header = firstHasNum ? null : first.map(h => (h || "").trim() || "col");
+      state.dataRows = firstHasNum ? rows : rows.slice(1);
+
+      const { drawsNumbers, flat } = extractNumbersFromRows(state.dataRows);
+      state.drawsNumbers = drawsNumbers;
+      state.flatNumbers = flat;
+
+      const freq = new Map();
+      for (const n of flat){
+        freq.set(n, (freq.get(n) || 0) + 1);
+      }
+      state.freq = freq;
+
+      const lastSeen = new Map();
+      for (let idx=0; idx<drawsNumbers.length; idx++){
+        const uniqueInDraw = new Set(drawsNumbers[idx]);
+        for (const n of uniqueInDraw){
+          lastSeen.set(n, idx);
+        }
+      }
+      state.lastSeenDrawIndex = lastSeen;
+
+      state.computed = true;
+      renderAnalysis();
+    }
+
+    function renderPreview(){
+      if (!state.csv){ thead.innerHTML=""; tbody.innerHTML=""; return; }
+      const n = parseInt(previewN.value,10) || 5;
+      const rows = state.csv.rows.slice(0, n);
+
+      const colCount = Math.max(...rows.map(r => r.length), 1);
+      const header = state.header || Array.from({length: colCount}, (_,i)=> `col_${i+1}`);
+
+      thead.innerHTML = `<tr>${header.slice(0,colCount).map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr>`;
+      tbody.innerHTML = rows.map(r => {
+        const cells = Array.from({length: colCount}, (_,i)=> escapeHtml((r[i] ?? "").trim()));
+        return `<tr>${cells.map(c => `<td>${c || "—"}</td>`).join("")}</tr>`;
+      }).join("");
+    }
+
+    function renderAnalysis(){
+      const drawCount = state.dataRows.length;
+      rowsCount.textContent = String(drawCount);
+      numsCount.textContent = String(state.flatNumbers.length);
+
+      delimiterEl.textContent = state.csv?.delimiter || "—";
+      delimiterSub.textContent = state.csv?.delimiter ? "Detectado automaticamente." : "—";
+
+      let mfN = null, mfC = -1;
+      for (const [n,c] of state.freq.entries()){
+        if (c > mfC){ mfC = c; mfN = n; }
+      }
+      mostFreq.textContent = (mfN == null) ? "—" : String(mfN);
+      mostFreqSub.textContent = (mfN == null) ? "Importe um CSV para calcular." : `Apareceu ${mfC} vez(es) no arquivo.`;
+
+      const lastIdx = Math.max(0, state.drawsNumbers.length - 1);
+      let moN = null, moGap = -1;
+      const rMin = parseInt(minN.value || "1",10);
+      const rMax = parseInt(maxN.value || "15",10);
+      const minR = Math.min(rMin, rMax);
+      const maxR = Math.max(rMin, rMax);
+
+      for (let n=minR; n<=maxR; n++){
+        const seen = state.lastSeenDrawIndex.has(n);
+        const gap = seen ? (lastIdx - state.lastSeenDrawIndex.get(n)) : (lastIdx + 1);
+        if (gap > moGap){
+          moGap = gap; moN = n;
+        }
+      }
+      mostOverdue.textContent = (moN == null) ? "—" : String(moN);
+      mostOverdueSub.textContent = (moN == null) ? "—" : (state.lastSeenDrawIndex.has(moN)
+        ? `Atraso: ${moGap} sorteio(s) desde a última aparição.`
+        : `Nunca apareceu no histórico (gap estimado: ${moGap}).`
+      );
+
+      let seenCount = 0;
+      for (let n=minR; n<=maxR; n++){
+        if (state.freq.has(n)) seenCount++;
+      }
+      const totalRange = Math.max(0, maxR - minR + 1);
+      const pct = totalRange ? Math.round((seenCount/totalRange)*100) : 0;
+      coverage.textContent = totalRange ? `${pct}%` : "—";
+      coverageSub.textContent = totalRange ? `${seenCount} de ${totalRange} números do intervalo já apareceram.` : "Ajuste o intervalo.";
+
+      renderFrequencyList();
+      renderPreview();
+
+      if (!drawCount || !state.flatNumbers.length){
+        setDataBadge("warn","Dados fracos","Poucos números detectados (verifique seu CSV).");
+      } else {
+        setDataBadge("ok","Dados prontos",`${drawCount} linha(s), ${state.flatNumbers.length} número(s) detectado(s).`);
+      }
+    }
+
+    function renderFrequencyList(){
+      if (!state.computed || state.freq.size === 0){
+        freqList.innerHTML = `<div style="color:var(--muted); font-size:13.5px">Nenhuma frequência ainda. Carregue um histórico.</div>`;
+        return;
+      }
+      const nShow = parseInt(topN.value,10) || 10;
+
+      const rMin = parseInt(minN.value || "1",10);
+      const rMax = parseInt(maxN.value || "15",10);
+      const minR = Math.min(rMin, rMax);
+      const maxR = Math.max(rMin, rMax);
+
+      let entries = [];
+      const rangeSize = maxR - minR + 1;
+
+      if (rangeSize <= 400){
+        for (let n=minR; n<=maxR; n++){
+          entries.push([n, state.freq.get(n) || 0]);
+        }
+      } else {
+        entries = Array.from(state.freq.entries()).filter(([num]) => num>=minR && num<=maxR);
+      }
+
+      entries.sort((a,b) => b[1]-a[1] || a[0]-b[0]);
+      const sliced = entries.slice(0, nShow);
+      const maxCount = Math.max(...sliced.map(e => e[1]), 1);
+
+      freqList.innerHTML = sliced.map(([num, count], idx) => {
+        const w = Math.round((count / maxCount) * 100);
+        return `
+          <div class="freqItem" style="animation: up .6s cubic-bezier(.2,.9,.2,1) both; animation-delay:${idx*0.02}s">
+            <div class="chip">${num}</div>
+            <div class="bar" aria-label="Barra de frequência ${num}">
+              <i style="width:${w}%"></i>
+            </div>
+            <div class="count">${count}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    topN.addEventListener("input", renderFrequencyList);
+    previewN.addEventListener("input", renderPreview);
+    minN.addEventListener("input", () => state.computed && renderAnalysis());
+    maxN.addEventListener("input", () => state.computed && renderAnalysis());
+
+    function buildUniverse(minR, maxR){
+      const arr = [];
+      for (let n=minR; n<=maxR; n++) arr.push(n);
+      return arr;
+    }
+
+    function computeWeights(universe, strategyKey){
+      const drawCount = state.drawsNumbers.length;
+      const lastIdx = Math.max(0, drawCount - 1);
+
+      const counts = universe.map(n => state.freq.get(n) || 0);
+      const maxCount = Math.max(...counts, 0);
+      const minCount = Math.min(...counts, 0);
+
+      const gaps = universe.map(n => {
+        if (!drawCount) return 0;
+        if (!state.lastSeenDrawIndex.has(n)) return lastIdx + 1;
+        return lastIdx - state.lastSeenDrawIndex.get(n);
+      });
+      const maxGap = Math.max(...gaps, 0);
+      const minGap = Math.min(...gaps, 0);
+
+      function norm(x, a, b){
+        if (a === b) return 0.5;
+        return (x - a) / (b - a);
+      }
+
+      const w = universe.map((n, i) => {
+        const c = counts[i];
+        const g = gaps[i];
+
+        const cN = norm(c, minCount, maxCount);
+        const gN = norm(g, minGap, maxGap);
+
+        switch(strategyKey){
+          case "hot":
+            return 0.25 + 2.25 * cN;
+          case "cold":
+            return 0.25 + 2.25 * (1 - cN);
+          case "overdue":
+            return 0.25 + 2.25 * gN;
+          case "balanced":
+            const mid = 1 - Math.abs(cN - 0.5) * 2;
+            return 0.35 + 2.15 * (0.55*mid + 0.45*gN);
+          case "uniform":
+            return 1;
+          case "mixed":
+          default:
+            const seenBonus = (c>0) ? 0.12 : 0;
+            return 0.35 + 1.35*cN + 1.10*gN + seenBonus;
+        }
+      });
+
+      return w;
+    }
+
+    function numbersInLastDrawsSet(nLast){
+      const s = new Set();
+      const total = state.drawsNumbers.length;
+      if (!total || nLast <= 0) return s;
+      const start = Math.max(0, total - nLast);
+      for (let i=start; i<total; i++){
+        for (const n of state.drawsNumbers[i]) s.add(n);
+      }
+      return s;
+    }
+
+    function generate(){
+      const a = parseInt(minN.value || "1",10);
+      const b = parseInt(maxN.value || "15",10);
+      const minR = Math.min(a,b);
+      const maxR = Math.max(a,b);
+
+      const k = clamp(parseInt(pickK.value || "6",10), 1, Math.max(1, maxR-minR+1));
+      const gCount = clamp(parseInt(gamesCount.value || "12",10), 1, 200);
+      const avoidN = clamp(parseInt(avoidLastN.value || "0",10), 0, 100000);
+      const strat = strategy.value;
+
+      if (maxR - minR < 1){
+        outputArea.innerHTML = `<div style="color:var(--muted); font-size:13.5px">Intervalo inválido. Ajuste mínimo/máximo.</div>`;
+        return;
+      }
+
+      const seed = seedText.value.trim()
+        ? hash32(seedText.value.trim())
+        : (Date.now() >>> 0);
+      const rng = mulberry32(seed);
+
+      const universe = buildUniverse(minR, maxR);
+
+      const avoidSet = numbersInLastDrawsSet(avoidN);
+      const filtered = universe.filter(n => !avoidSet.has(n));
+      if (filtered.length < k){
+        outputArea.innerHTML = `
+          <div style="color:rgba(192,86,42,.95); font-size:13.5px">
+            Filtro “Evitar últimos ${avoidN}” deixou poucos números (${filtered.length}) para montar ${k} por jogo.
+            Reduza o filtro ou aumente o intervalo.
+          </div>`;
+        return;
+      }
+
+      const hasData = state.computed && state.flatNumbers.length > 0;
+      const weights = hasData ? computeWeights(filtered, strat) : filtered.map(_ => 1);
+
+      const games = [];
+      const seenGames = new Set();
+
+      const maxTries = gCount * 60;
+      let tries = 0;
+
+      while (games.length < gCount && tries < maxTries){
+        tries++;
+
+        let pick;
+        if (noRepeat.checked){
+          pick = weightedSampleNoReplace(filtered, weights, k, rng);
+        } else {
+          pick = [];
+          for (let i=0;i<k;i++){
+            const idx = Math.floor(rng() * filtered.length);
+            pick.push(filtered[idx]);
+          }
+        }
+        pick.sort(sortNumericAsc);
+
+        const signature = pick.join("-");
+        if (!seenGames.has(signature)){
+          seenGames.add(signature);
+          games.push(pick);
+        }
+      }
+
+      if (!games.length){
+        outputArea.innerHTML = `<div style="color:var(--muted); font-size:13.5px">Não foi possível gerar sugestões com os filtros atuais.</div>`;
+        return;
+      }
+
+      const paletteClass = (i) => (i % 2 === 0 ? "" : "alt");
+      const rareMark = (n) => {
+        if (!state.computed) return false;
+        return !state.freq.has(n);
+      };
+
+      outputArea.innerHTML = games.map((arr, gi) => {
+        const balls = arr.map((n, i) => {
+          const cls = ["ball", paletteClass(i), rareMark(n) ? "rare" : ""].filter(Boolean).join(" ");
+          return `<span class="${cls}" title="${rareMark(n) ? "Nunca apareceu no histórico" : "Já apareceu no histórico"}">${n}</span>`;
+        }).join("");
+        return `
+          <div style="display:flex; gap:12px; align-items:flex-start; justify-content:space-between; padding:12px 12px; border:1px solid rgba(23,20,18,.10); border-radius:16px; background:rgba(255,255,255,.55)">
+            <div>
+              <div style="color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.10em; margin-bottom:8px;">
+                Jogo ${gi+1}
+              </div>
+              <div class="numbers">${balls}</div>
+            </div>
+            <div style="text-align:right; min-width: 130px;">
+              <div style="font-family:'Fraunces',serif; letter-spacing:-.02em; font-size:16px;">${arr.join(", ")}</div>
+              <div style="color:var(--muted); font-size:12.5px; margin-top:6px;">
+                estratégia: <strong style="color:rgba(23,20,18,.78)">${strategy.options[strategy.selectedIndex].textContent}</strong>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      setDataBadge(hasData ? "ok" : "warn",
+        hasData ? "Sugestões com histórico" : "Sugestões sem histórico",
+        hasData ? `Semente: ${seedText.value.trim() ? seedText.value.trim() : "(automática)"}` : "Importe CSV para análises mais ricas."
+      );
+    }
+
+    btnGenerate.addEventListener("click", generate);
+
+    btnCopy.addEventListener("click", async () => {
+      const blocks = $$(".numbers", outputArea).map((node, i) => {
+        const nums = $$(".ball", node).map(b => b.textContent.trim()).join(", ");
+        return `Jogo ${i+1}: ${nums}`;
+      });
+
+      const text = blocks.length ? blocks.join("\n") : "";
+      if (!text){
+        btnCopy.textContent = "Nada para copiar";
+        setTimeout(()=> btnCopy.innerHTML = `
+          <svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M8 8h10v12H8V8z" stroke="currentColor" stroke-width="2"/>
+            <path d="M6 16H5a1 1 0 01-1-1V5a1 1 0 011-1h10a1 1 0 011 1v1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg> Copiar`, 900);
+        return;
+      }
+
+      try{
+        await navigator.clipboard.writeText(text);
+        btnCopy.textContent = "Copiado";
+        setTimeout(()=> btnCopy.innerHTML = `
+          <svg class="ic" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M8 8h10v12H8V8z" stroke="currentColor" stroke-width="2"/>
+            <path d="M6 16H5a1 1 0 01-1-1V5a1 1 0 011-1h10a1 1 0 011 1v1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg> Copiar`, 900);
+      } catch(e){
+        alert("Não foi possível copiar automaticamente. Selecione e copie manualmente.");
+      }
+    });
+
+    function escapeHtml(s){
+      return String(s)
+        .replaceAll("&","&amp;")
+        .replaceAll("<","&lt;")
+        .replaceAll(">","&gt;")
+        .replaceAll('"',"&quot;")
+        .replaceAll("'","&#039;");
+    }
+
+    function loadCSVText(text, metaLabel="CSV carregado"){
+      state.csvText = text;
+      state.csv = parseCSV(text);
+      state.computed = false;
+
+      computeStats();
+
+      setTopStatus("ok", "Arquivo pronto", metaLabel);
+      fileMeta.innerHTML = `${escapeHtml(metaLabel)} · Separador: <strong>${escapeHtml(state.csv.delimiter)}</strong> · Linhas: <strong>${state.csv.rows.length}</strong>`;
+    }
+
+    fileInput.addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+
+      const text = await f.text();
+      loadCSVText(text, `Arquivo: ${f.name} (${Math.round(f.size/1024)} KB)`);
+    });
+
+    ;["dragenter","dragover"].forEach(ev => dropZone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.style.borderColor = "rgba(255,255,255,.55)";
+      dropZone.style.background = "rgba(255,255,255,.09)";
+    }));
+    ;["dragleave","drop"].forEach(ev => dropZone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.style.borderColor = "rgba(255,255,255,.30)";
+      dropZone.style.background = "rgba(255,255,255,.06)";
+    }));
+    dropZone.addEventListener("drop", async (e) => {
+      const f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!f) return;
+      const text = await f.text();
+      loadCSVText(text, `Arquivo (drop): ${f.name} (${Math.round(f.size/1024)} KB)`);
+    });
+
+    btnPaste.addEventListener("click", () => {
+      pasteArea.value = state.csvText || "";
+      pasteDialog.showModal();
+      setTimeout(()=> pasteArea.focus(), 50);
+    });
+    btnUsePasted.addEventListener("click", () => {
+      const text = pasteArea.value || "";
+      if (!text.trim()){
+        setTopStatus("warn","Sem conteúdo","Cole um CSV válido.");
+        return;
+      }
+      loadCSVText(text, `CSV colado (${text.length} chars)`);
+    });
+
+    const DEMO = `concurso;data;d1;d2;d3;d4;d5;d6
+1;2024-01-03;4;12;7;2;3;15
+2;2024-01-06;3;9;8;7;1;15
+3;2024-01-10;4;9;11;5;1;14
+4;2024-01-13;1;12;7;2;3;11
+5;2024-01-17;3;11;8;7;3;15
+6;2024-01-20;4;8;7;5;1;14
+7;2024-01-24;2;9;12;2;3;15
+8;2024-01-27;1;11;8;5;4;15
+9;2024-01-31;3;9;7;7;3;14
+10;2024-02-03;4;12;8;2;1;15
+11;2024-02-07;1;8;11;5;3;14
+12;2024-02-10;2;9;7;2;4;15
+13;2024-02-14;3;12;8;7;3;15
+14;2024-02-17;4;9;11;5;1;14
+15;2024-02-21;1;12;7;2;3;15`;
+
+    btnDemo.addEventListener("click", () => {
+      loadCSVText(DEMO, "Demo local (15 concursos)");
+      minN.value = 1; maxN.value = 15; pickK.value = 6; gamesCount.value = 12;
+      syncLabels();
+      renderAnalysis();
+    });
+
+    btnReset.addEventListener("click", () => {
+      state.csvText = "";
+      state.csv = null;
+      state.header = null;
+      state.dataRows = [];
+      state.drawsNumbers = [];
+      state.flatNumbers = [];
+      state.freq = new Map();
+      state.lastSeenDrawIndex = new Map();
+      state.computed = false;
+
+      fileInput.value = "";
+      fileMeta.innerHTML = `Arraste e solte aqui, ou clique em <strong>Selecionar arquivo</strong>.`;
+      setTopStatus("empty","Sem arquivo","importe um CSV");
+      setDataBadge("empty","Sem dados","importe CSV ou use demo");
+
+      rowsCount.textContent = "0";
+      numsCount.textContent = "0";
+      mostFreq.textContent = "—";
+      mostFreqSub.textContent = "Importe um CSV para calcular.";
+      mostOverdue.textContent = "—";
+      mostOverdueSub.textContent = "Atraso em sorteios desde a última aparição.";
+      coverage.textContent = "—";
+      coverageSub.textContent = "Quantos números do intervalo já apareceram.";
+      delimiterEl.textContent = "—";
+      delimiterSub.textContent = "—";
+      freqList.innerHTML = `<div style="color:var(--muted); font-size:13.5px">Nenhuma frequência ainda. Carregue um histórico.</div>`;
+      thead.innerHTML = "";
+      tbody.innerHTML = "";
+      outputArea.innerHTML = `<div style="color:var(--muted); font-size:13.5px">
+        Ainda não há sugestões. Importe um CSV (ou use demo) e clique em <strong>Gerar sugestões</strong>.
+      </div>`;
+    });
+
+    setTopStatus("empty","Sem arquivo","importe um CSV");
+    setDataBadge("empty","Sem dados","importe CSV ou use demo");
+
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries){
+        if (e.isIntersecting){
+          e.target.style.animationPlayState = "running";
+          io.unobserve(e.target);
+        }
+      }
+    }, { threshold: 0.12 });
+    $$(".reveal").forEach((el) => {
+      el.style.animationPlayState = "running";
+      io.observe(el);
+    });
+
+    ;[minN, maxN, topN].forEach(el => el.addEventListener("input", () => {
+      if (state.computed) renderAnalysis();
+    }));
+  </script>
+</body>
+</html>
+
+
+ <!-- Fonts alterar para 15 <input id="pickK" type="number" min="2" max="15" value="15" />-->

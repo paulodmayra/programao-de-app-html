@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VibeGlobal • A Maior Plataforma de Música do Mundo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .sidebar { background: linear-gradient(#000, #121212); }
+    .player { background: #181818; }
+    .modal { animation: modalPop 0.3s ease-out; }
+    @keyframes modalPop { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+  </style>
+</head>
+<body class="bg-black text-white overflow-hidden">
+
+  <!-- SIDEBAR -->
+  <div class="fixed left-0 top-0 bottom-0 w-72 sidebar p-6 flex flex-col">
+    <div class="flex items-center gap-3 mb-10">
+      <div class="w-10 h-10 bg-gradient-to-br from-purple-600 to-pink-500 rounded-xl flex items-center justify-center text-3xl">🎵</div>
+      <h1 class="text-4xl font-bold tracking-tighter">VibeGlobal</h1>
+    </div>
+    
+    <nav class="space-y-6 text-lg">
+      <a href="#" onclick="showSection('home')" class="flex items-center gap-4 hover:text-white text-zinc-400"><i class="fa-solid fa-house w-6"></i> Início</a>
+      <a href="#" onclick="showSection('search')" class="flex items-center gap-4 hover:text-white text-zinc-400"><i class="fa-solid fa-magnifying-glass w-6"></i> Buscar</a>
+      <a href="#" onclick="showSection('library')" class="flex items-center gap-4 hover:text-white text-zinc-400"><i class="fa-solid fa-book w-6"></i> Sua Biblioteca</a>
+    </nav>
+
+    <div class="mt-10">
+      <h3 class="text-zinc-400 text-sm mb-4 flex items-center gap-2"><i class="fa-solid fa-list"></i> PLAYLISTS</h3>
+      <div class="space-y-3 text-zinc-400 text-sm" id="playlists-sidebar"></div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="ml-72 min-h-screen pb-24">
+    <!-- TOP BAR -->
+    <div class="h-16 bg-gradient-to-b from-black to-transparent flex items-center px-8 justify-between">
+      <div class="flex items-center gap-6">
+        <button onclick="prevPage()" class="w-10 h-10 bg-black/70 rounded-full flex items-center justify-center"><i class="fa-solid fa-chevron-left"></i></button>
+        <button onclick="nextPage()" class="w-10 h-10 bg-black/70 rounded-full flex items-center justify-center"><i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+      <div class="flex-1 max-w-xl mx-8">
+        <input id="search-input" type="text" placeholder="Buscar músicas, artistas, playlists..." 
+               class="w-full bg-zinc-900 border border-zinc-700 rounded-full py-3 px-6 text-sm focus:outline-none focus:border-purple-500" onkeyup="if(event.key==='Enter') searchMusic()">
+      </div>
+      <div class="flex items-center gap-4">
+        <button onclick="toggleChat()" class="flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 px-5 py-2 rounded-full">
+          <i class="fa-solid fa-comments"></i> Chat com DJ
+        </button>
+        <div onclick="logout()" class="w-9 h-9 bg-purple-600 rounded-full flex items-center justify-center font-bold cursor-pointer">PR</div>
+      </div>
+    </div>
+
+    <!-- CONTEÚDO DINÂMICO -->
+    <div id="main-content" class="p-8">
+
+      <!-- HOME / DASHBOARD -->
+      <div id="home-section">
+        <h1 class="text-5xl font-bold mb-8">Boa noite, Paulo Roberto 👋</h1>
+        
+        <div class="mb-12">
+          <h2 class="text-3xl font-semibold mb-6">Mais tocadas nas Baladas Internacionais 2026</h2>
+          <div id="global-top" class="grid grid-cols-5 gap-6"></div>
+        </div>
+
+        <div>
+          <h2 class="text-3xl font-semibold mb-6">Baladas Nacionais em Alta</h2>
+          <div id="national-top" class="grid grid-cols-5 gap-6"></div>
+        </div>
+      </div>
+
+      <!-- PLAYER FIXO -->
+      <div class="fixed bottom-0 left-0 right-0 h-24 bg-zinc-900 border-t border-zinc-700 flex items-center px-8 z-50 player">
+        <div class="flex items-center gap-4 w-80">
+          <img id="now-cover" src="https://picsum.photos/80" class="w-14 h-14 rounded-xl">
+          <div>
+            <div id="now-title" class="font-medium">Levitating</div>
+            <div id="now-artist" class="text-xs text-zinc-400">Dua Lipa</div>
+          </div>
+        </div>
+
+        <div class="flex-1 flex flex-col items-center">
+          <div class="flex gap-6 text-xl mb-2">
+            <i class="fa-solid fa-shuffle cursor-pointer hover:text-white"></i>
+            <i onclick="prevTrack()" class="fa-solid fa-backward cursor-pointer hover:text-white"></i>
+            <i id="play-btn" onclick="togglePlay()" class="fa-solid fa-play text-3xl cursor-pointer hover:text-white"></i>
+            <i onclick="nextTrack()" class="fa-solid fa-forward cursor-pointer hover:text-white"></i>
+            <i class="fa-solid fa-repeat cursor-pointer hover:text-white"></i>
+          </div>
+          <div class="w-96 flex items-center gap-3 text-xs">
+            <span id="current-time">0:00</span>
+            <div class="flex-1 h-1 bg-zinc-700 rounded-full relative">
+              <div id="progress-bar" class="absolute left-0 top-0 h-1 bg-white rounded-full" style="width: 0%"></div>
+            </div>
+            <span id="duration">3:25</span>
+          </div>
+        </div>
+
+        <div class="w-80 flex justify-end items-center gap-4">
+          <i class="fa-solid fa-volume-high"></i>
+          <input type="range" min="0" max="100" value="80" class="w-32 accent-white">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT MODAL -->
+  <div id="chat-modal" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-50">
+    <div class="bg-zinc-900 w-full max-w-lg rounded-3xl overflow-hidden">
+      <div class="p-6 border-b flex justify-between items-center">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center text-2xl">🎧</div>
+          <div>
+            <div class="font-bold">DJ VibeGlobal</div>
+            <div class="text-xs text-emerald-400">Online • Atendendo agora</div>
+          </div>
+        </div>
+        <button onclick="toggleChat()" class="text-3xl">×</button>
+      </div>
+      <div id="chat-messages" class="h-96 p-6 overflow-auto space-y-4 text-sm"></div>
+      <div class="p-4 border-t flex gap-3">
+        <input id="chat-input" type="text" placeholder="Peça sua música..." class="flex-1 bg-zinc-800 rounded-3xl px-6 py-3">
+        <button onclick="sendMusicRequest()" class="bg-purple-600 px-8 rounded-3xl font-bold">Enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== BANCO DE DADOS (localStorage) ====================
+    let currentUser = { name: "Paulo Roberto", avatar: "PR" };
+    let songs = JSON.parse(localStorage.getItem('songs')) || [
+      {id:1, title:"Levitating", artist:"Dua Lipa", genre:"Pop", plays:12400000, cover:"https://picsum.photos/id/1015/300"},
+      {id:2, title:"TQG", artist:"Karol G & Shakira", genre:"Latino", plays:8900000, cover:"https://picsum.photos/id/201/300"},
+      {id:3, title:"Funk Rave", artist:"Anitta", genre:"Funk", plays:6700000, cover:"https://picsum.photos/id/301/300"},
+    ];
+
+    let playlists = [
+      {name:"Baladas Internacionais 2026", songs: songs.slice(0,5)},
+      {name:"Baladas Nacionais", songs: songs.slice(2,7)},
+      {name:"Top Funk BR", songs: songs.slice(0,4)},
+    ];
+
+    let customerRequests = JSON.parse(localStorage.getItem('requests')) || [];
+    let satisfaction = JSON.parse(localStorage.getItem('satisfaction')) || [];
+
+    // ==================== PLAYER ====================
+    let currentSongIndex = 0;
+    let isPlaying = false;
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      document.getElementById('play-btn').classList.toggle('fa-play', !isPlaying);
+      document.getElementById('play-btn').classList.toggle('fa-pause', isPlaying);
+    }
+
+    function nextTrack() {
+      currentSongIndex = (currentSongIndex + 1) % songs.length;
+      loadSong(currentSongIndex);
+    }
+
+    function prevTrack() {
+      currentSongIndex = (currentSongIndex - 1 + songs.length) % songs.length;
+      loadSong(currentSongIndex);
+    }
+
+    function loadSong(index) {
+      document.getElementById('now-title').textContent = songs[index].title;
+      document.getElementById('now-artist').textContent = songs[index].artist;
+    }
+
+    // ==================== CHAT COM CLIENTES ====================
+    function toggleChat() {
+      document.getElementById('chat-modal').classList.toggle('hidden');
+    }
+
+    function sendMusicRequest() {
+      const input = document.getElementById('chat-input');
+      const msg = input.value.trim();
+      if (!msg) return;
+
+      const chat = document.getElementById('chat-messages');
+      chat.innerHTML += `<div class="text-right"><span class="bg-purple-600 px-4 py-2 rounded-3xl inline-block">${msg}</span></div>`;
+      chat.scrollTop = chat.scrollHeight;
+
+      setTimeout(() => {
+        const replies = [
+          "Adicionada à fila! 🔥 Tocando em breve!",
+          "Boa escolha! Essa vai bombar na balada.",
+          "Pedido recebido. Quer versão remix ou original?"
+        ];
+        const reply = replies[Math.floor(Math.random()*replies.length)];
+        chat.innerHTML += `<div class="flex gap-3"><div class="bg-zinc-800 px-4 py-2 rounded-3xl">${reply}</div></div>`;
+        chat.scrollTop = chat.scrollHeight;
+
+        // Salva pedido
+        customerRequests.push({song: msg, date: new Date().toLocaleDateString(), satisfaction: null});
+        localStorage.setItem('requests', JSON.stringify(customerRequests));
+      }, 800);
+
+      input.value = '';
+    }
+
+    // ==================== SATISFAÇÃO ====================
+    function renderSatisfaction() {
+      // Implementado na seção de clientes
+    }
+
+    // ==================== INICIALIZAÇÃO ====================
+    function init() {
+      loadSong(0);
+      renderPlaylists();
+      // Simula novos pedidos via WhatsApp a cada 25s
+      setInterval(() => {
+        if (Math.random() > 0.6) {
+          customerRequests.push({
+            song: "Calm Down - Rema",
+            date: new Date().toLocaleDateString(),
+            satisfaction: 5
+          });
+          localStorage.setItem('requests', JSON.stringify(customerRequests));
+        }
+      }, 25000);
+    }
+
+    function renderPlaylists() {
+      const container = document.getElementById('playlists-sidebar');
+      playlists.forEach(p => {
+        const div = document.createElement('div');
+        div.className = "cursor-pointer hover:text-white";
+        div.textContent = p.name;
+        container.appendChild(div);
+      });
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>

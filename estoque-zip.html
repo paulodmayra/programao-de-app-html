@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Controle de Estoque • Node.js — Blueprint para ZIP</title>
+  <meta name="description" content="Página guia para gerar um projeto Node.js de controle de estoque e baixar como ZIP (instruções + script gerador)." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg: #0b0c10;
+      --panel: rgba(255,255,255,.06);
+      --panel-2: rgba(255,255,255,.09);
+      --stroke: rgba(255,255,255,.14);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.72);
+      --faint: rgba(255,255,255,.52);
+      --accent: #9ef01a;      /* acid green */
+      --accent-2: #00f5d4;    /* aqua */
+      --danger: #ff4d6d;
+      --warn: #ffd166;
+      --shadow: 0 20px 70px rgba(0,0,0,.55);
+      --radius: 18px;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: "Space Grotesk", system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      --max: 1120px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(1200px 900px at 15% 10%, rgba(0,245,212,.16), transparent 60%),
+        radial-gradient(900px 700px at 85% 20%, rgba(158,240,26,.14), transparent 55%),
+        radial-gradient(900px 700px at 50% 110%, rgba(255,77,109,.10), transparent 60%),
+        linear-gradient(180deg, #07080b 0%, #0b0c10 55%, #07080b 100%);
+      overflow-x:hidden;
+    }
+
+    /* Subtle noise overlay */
+    body:before{
+      content:"";
+      position:fixed; inset:0;
+      pointer-events:none;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+      mix-blend-mode:overlay;
+      opacity:.15;
+    }
+
+    a{color:inherit}
+    .wrap{max-width: var(--max); margin:0 auto; padding: 22px 18px 80px;}
+    header{
+      position:sticky; top:0; z-index:50;
+      backdrop-filter: blur(14px);
+      background: linear-gradient(180deg, rgba(11,12,16,.78), rgba(11,12,16,.34));
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    .nav{
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 14px 18px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px;
+      letter-spacing:.2px;
+    }
+    .logo{
+      width:34px; height:34px; border-radius:12px;
+      background:
+        radial-gradient(10px 10px at 30% 30%, rgba(255,255,255,.35), transparent 60%),
+        linear-gradient(135deg, rgba(158,240,26,.92), rgba(0,245,212,.85));
+      box-shadow: 0 18px 40px rgba(0,245,212,.12);
+      position:relative;
+      border:1px solid rgba(255,255,255,.18);
+    }
+    .logo:after{
+      content:"";
+      position:absolute; inset:7px;
+      border-radius:10px;
+      border:1px dashed rgba(0,0,0,.35);
+      opacity:.35;
+    }
+    .brand b{font-weight:700}
+    .brand span{color:var(--muted); font-weight:500}
+    .nav .right{
+      display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end;
+    }
+    .pill{
+      font-family: var(--mono);
+      font-size:12px;
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.05);
+      color: rgba(255,255,255,.78);
+    }
+    .btn{
+      appearance:none; border:0;
+      font-family: var(--sans);
+      font-weight:650;
+      padding:10px 12px;
+      border-radius: 999px;
+      color: #091009;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 18px 50px rgba(0,245,212,.14);
+      cursor:pointer;
+      transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+      display:inline-flex; align-items:center; gap:10px;
+    }
+    .btn:hover{transform: translateY(-1px); filter:saturate(1.06)}
+    .btn:active{transform: translateY(0px) scale(.98)}
+    .btn.secondary{
+      color: var(--text);
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.16);
+      box-shadow:none;
+    }
+    .btn.secondary:hover{background: rgba(255,255,255,.09)}
+    .btn svg{width:16px; height:16px}
+
+    .hero{
+      padding: 38px 0 18px;
+      display:grid;
+      grid-template-columns: 1.25fr .75fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 920px){
+      .hero{grid-template-columns:1fr; padding-top:26px}
+    }
+
+    .headline{
+      padding: 20px 18px;
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.04));
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: var(--shadow);
+      position:relative;
+      overflow:hidden;
+    }
+    .headline:before{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(420px 180px at 30% 20%, rgba(158,240,26,.18), transparent 60%),
+        radial-gradient(420px 180px at 80% 40%, rgba(0,245,212,.16), transparent 60%);
+      filter: blur(12px);
+      opacity:.9;
+      pointer-events:none;
+    }
+    .headline > *{position:relative}
+    h1{
+      margin: 0 0 10px;
+      font-size: clamp(28px, 3.2vw, 44px);
+      line-height:1.02;
+      letter-spacing:-.02em;
+    }
+    .sub{
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: clamp(14px, 1.55vw, 18px);
+      line-height:1.5;
+      max-width: 64ch;
+    }
+    .ctaRow{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+    .note{
+      font-family: var(--mono);
+      color: rgba(255,255,255,.72);
+      font-size:12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+    }
+
+    .side{
+      border-radius: var(--radius);
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.12);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      position:relative;
+      overflow:hidden;
+    }
+    .side h2{
+      margin:0 0 10px;
+      font-size: 14px;
+      letter-spacing:.12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.78);
+    }
+    .kpi{
+      display:grid;
+      gap:12px;
+    }
+    .kpi .line{
+      display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+      padding:12px 12px;
+      border-radius: 14px;
+      background: rgba(0,0,0,.22);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+    .kpi b{font-size:14px}
+    .kpi small{color: var(--muted); display:block; margin-top:4px; line-height:1.35}
+    .tag{
+      font-family: var(--mono);
+      font-size: 11px;
+      color: rgba(255,255,255,.76);
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      white-space:nowrap;
+    }
+
+    main{padding-top: 18px}
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+    @media (max-width: 920px){ .grid{grid-template-columns:1fr} }
+
+    section.panel{
+      border-radius: var(--radius);
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .panelHead{
+      padding: 16px 18px;
+      display:flex; align-items:center; justify-content:space-between; gap: 12px;
+      border-bottom:1px solid rgba(255,255,255,.10);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+    }
+    .panelHead h3{
+      margin:0;
+      font-size: 15px;
+      letter-spacing:.08em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.84);
+    }
+    .panelBody{padding: 16px 18px 18px}
+    .panelBody p{margin:0 0 12px; color: var(--muted); line-height:1.6}
+    .list{
+      margin: 0; padding-left: 18px;
+      color: rgba(255,255,255,.78);
+      line-height:1.65;
+    }
+    code, pre{
+      font-family: var(--mono);
+      font-size: 12.6px;
+    }
+    pre{
+      margin: 12px 0 0;
+      padding: 14px 14px;
+      border-radius: 16px;
+      background: rgba(0,0,0,.35);
+      border: 1px solid rgba(255,255,255,.12);
+      overflow:auto;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .toolbar{
+      display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+    }
+    .mini{
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.05);
+      color: rgba(255,255,255,.86);
+      cursor:pointer;
+      transition: transform .16s ease, background .16s ease;
+    }
+    .mini:hover{transform: translateY(-1px); background: rgba(255,255,255,.08)}
+    .mini:active{transform: translateY(0px) scale(.98)}
+    .mini.danger{
+      border-color: rgba(255,77,109,.35);
+      background: rgba(255,77,109,.10);
+      color: rgba(255,255,255,.92);
+    }
+
+    .callout{
+      padding: 12px 12px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(158,240,26,.10), rgba(0,245,212,.08));
+      border: 1px solid rgba(255,255,255,.12);
+      color: rgba(255,255,255,.82);
+      margin-top: 14px;
+    }
+
+    footer{
+      margin-top: 26px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255,255,255,.10);
+      color: rgba(255,255,255,.65);
+      display:flex;
+      gap:12px;
+      justify-content:space-between;
+      flex-wrap:wrap;
+    }
+
+    /* reveal */
+    .reveal{
+      opacity:0;
+      transform: translateY(10px);
+    }
+    .reveal.in{
+      animation: rise .7s cubic-bezier(.2,.8,.2,1) forwards;
+    }
+    @keyframes rise{
+      to{opacity:1; transform: translateY(0)}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="nav">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <b>Estoque</b> <span>Node.js</span>
+      </div>
+    </div>
+    <div class="right">
+      <span class="pill">Windows/PowerShell • Linux • macOS</span>
+      <button class="btn secondary" id="copyAll">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 7h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6"/><path d="M16 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="1.6"/></svg>
+        Copiar comandos
+      </button>
+      <button class="btn" id="downloadZip" title="Baixa um ZIP com um projeto exemplo (gera arquivos no navegador)">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v10m0 0 4-4m-4 4-4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        Baixar ZIP (exemplo)
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <div class="headline reveal">
+      <h1>Você quer “gerar o código em ZIP”.</h1>
+      <p class="sub">
+        Eu não consigo anexar um arquivo ZIP diretamente pelo chat, mas consigo te dar duas saídas práticas:
+        <strong>(1)</strong> um script que gera o projeto no seu computador e <strong>(2)</strong> um ZIP de exemplo gerado no navegador
+        por esta própria página (para você baixar e abrir).
+      </p>
+      <div class="ctaRow">
+        <a class="btn" href="#gerar-localmente">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 7h8M8 11h8M8 15h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          Gerar projeto (CLI)
+        </a>
+        <a class="btn secondary" href="#o-que-vai-ter">
+          Ver funcionalidades
+        </a>
+        <span class="note">Dica: se você me disser “MongoDB ou Postgres?” e “vai ter front?”, eu monto um scaffold completo.</span>
+      </div>
+
+      <div class="callout" role="note">
+        <strong>Importante:</strong> “todas as funcionalidades possíveis” é infinito. O que dá para fazer é um <em>blueprint</em> de sistema
+        profissional (produtos, movimentações, usuários, permissões, auditoria, relatórios) e evoluir por módulos.
+      </div>
+    </div>
+
+    <aside class="side reveal" style="animation-delay:.08s">
+      <h2>Blueprint recomendado</h2>
+      <div class="kpi">
+        <div class="line">
+          <div>
+            <b>API REST + Auth JWT</b>
+            <small>Express + validação + rate limit + logs + swagger opcional.</small>
+          </div>
+          <span class="tag">/api/v1</span>
+        </div>
+        <div class="line">
+          <div>
+            <b>Estoque por movimentação</b>
+            <small>Entrada/saída/ajuste/transferência, com trilha de auditoria.</small>
+          </div>
+          <span class="tag">ledger</span>
+        </div>
+        <div class="line">
+          <div>
+            <b>Banco</b>
+            <small>Exemplo no ZIP: SQLite (Prisma). Em produção: Postgres.</small>
+          </div>
+          <span class="tag">prisma</span>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <main>
+    <div class="grid">
+      <section class="panel reveal" id="o-que-vai-ter">
+        <div class="panelHead">
+          <h3>Funcionalidades (núcleo)</h3>
+          <div class="toolbar">
+            <button class="mini" data-copy="#feat">Copiar lista</button>
+          </div>
+        </div>
+        <div class="panelBody">
+          <p>Um escopo “forte” (e realista) para um controle de estoque:</p>
+          <ul class="list" id="feat">
+            <li>Produtos (SKU, nome, custo, preço, unidade, ativo/inativo)</li>
+            <li>Locais/Depósitos (estoque por local)</li>
+            <li>Movimentações (entrada, saída, ajuste, transferência) + motivo</li>
+            <li>Regras: não permitir saldo negativo (configurável)</li>
+            <li>Fornecedores e clientes (cadastro básico)</li>
+            <li>Usuários + permissões (admin/operador/leitura)</li>
+            <li>Auditoria: quem fez o quê e quando</li>
+            <li>Relatórios: baixo estoque, giro, histórico por SKU</li>
+            <li>Exportação CSV (relatórios)</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="panel reveal" id="gerar-localmente" style="animation-delay:.06s">
+        <div class="panelHead">
+          <h3>Opção A — gerar no seu PC (recomendado)</h3>
+          <div class="toolbar">
+            <button class="mini" data-copy="#cmd">Copiar comandos</button>
+          </div>
+        </div>
+        <div class="panelBody">
+          <p>
+            Cole no terminal. Isso cria um projeto Node.js com Express + Prisma (SQLite), rotas básicas e um README.
+            Depois você pode trocar SQLite por Postgres em minutos.
+          </p>
+<pre id="cmd"><code># 1) Crie a pasta
+mkdir estoque-api && cd estoque-api
+
+# 2) Inicie o Node
+npm init -y
+
+# 3) Dependências (API + Prisma + validação)
+npm i express cors morgan zod @prisma/client
+npm i -D prisma nodemon
+
+# 4) Prisma (SQLite para começar rápido)
+npx prisma init --datasource-provider sqlite
+
+# 5) Rode migração (depois de colar o schema)
+# npx prisma migrate dev --name init
+
+# 6) Dev server
+# npm run dev</code></pre>
+
+          <div class="callout">
+            Se você quiser, eu te mando aqui o <strong>schema.prisma</strong>, controllers e rotas completas (produtos + movimentações + auth),
+            e você só cola nos arquivos.
+          </div>
+        </div>
+      </section>
+
+      <section class="panel reveal" style="animation-delay:.08s">
+        <div class="panelHead">
+          <h3>Opção B — baixar um ZIP de exemplo</h3>
+          <div class="toolbar">
+            <button class="mini" id="previewTree">Ver árvore</button>
+            <button class="mini danger" id="resetMsg">Limpar status</button>
+          </div>
+        </div>
+        <div class="panelBody">
+          <p>
+            O botão <strong>“Baixar ZIP (exemplo)”</strong> no topo gera um ZIP com um scaffold simples (API Express + Prisma/SQLite) diretamente no navegador.
+            É só descompactar e rodar <code>npm i</code>.
+          </p>
+          <div class="callout" id="status" aria-live="polite">
+            Status: pronto para gerar o ZIP.
+          </div>
+          <pre id="tree" style="display:none"><code>estoque-api/
+  package.json
+  README.md
+  .env.example
+  prisma/
+    schema.prisma
+  src/
+    server.js
+    app.js
+    routes.js
+    lib/
+      prisma.js
+    modules/
+      products/
+        products.routes.js
+        products.service.js
+      stock/
+        stock.routes.js
+        stock.service.js
+        stock.rules.js</code></pre>
+        </div>
+      </section>
+
+      <section class="panel reveal" style="animation-delay:.12s">
+        <div class="panelHead">
+          <h3>Para eu te entregar “completo”</h3>
+          <div class="toolbar">
+            <button class="mini" data-copy="#qs">Copiar perguntas</button>
+          </div>
+        </div>
+        <div class="panelBody">
+          <p>Responda isso e eu monto o projeto com as decisões certas (banco, auth, multi-estoque, etc.):</p>
+          <ul class="list" id="qs">
+            <li>Vai ser só API (backend) ou API + Frontend (React/Next)?</li>
+            <li>Banco: Postgres, MySQL ou MongoDB?</li>
+            <li>Precisa multi-depósito (vários locais) e multi-empresa (multi-tenant)?</li>
+            <li>Precisa leitor de código de barras / SKU?</li>
+            <li>Precisa importação/exportação CSV/Excel?</li>
+            <li>Regras: permite estoque negativo? precisa lote/validade?</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <div>© <span id="year"></span> • Blueprint de estoque em Node.js</div>
+      <div style="font-family:var(--mono); color:rgba(255,255,255,.55)">Sem imagens externas • Acessível • Responsivo</div>
+    </footer>
+  </main>
+</div>
+
+<script>
+  // Reveal on scroll
+  const els = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach((e)=>{
+      if(e.isIntersecting){
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }
+    });
+  }, {threshold: .12});
+  els.forEach((el,i)=>{
+    el.style.animationDelay = (parseFloat(getComputedStyle(el).animationDelay||0) + i*0.04) + "s";
+    io.observe(el);
+  });
+
+  // Copy helpers
+  function copyText(text){
+    return navigator.clipboard.writeText(text);
+  }
+  document.querySelectorAll('[data-copy]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const sel = btn.getAttribute('data-copy');
+      const el = document.querySelector(sel);
+      const text = el ? el.innerText.trim() : '';
+      try{
+        await copyText(text);
+        setStatus('Copiado para a área de transferência.');
+      }catch(e){
+        setStatus('Não consegui copiar automaticamente. Selecione e copie manualmente.', true);
+      }
+    });
+  });
+
+  document.getElementById('copyAll').addEventListener('click', async ()=>{
+    const blocks = [
+      document.getElementById('cmd')?.innerText?.trim(),
+      document.getElementById('feat')?.innerText?.trim(),
+      document.getElementById('qs')?.innerText?.trim()
+    ].filter(Boolean).join("\n\n---\n\n");
+    try{
+      await copyText(blocks);
+      setStatus('Comandos + listas copiados.');
+    }catch(e){
+      setStatus('Falha ao copiar. Copie manualmente.', true);
+    }
+  });
+
+  // Tree preview
+  document.getElementById('previewTree').addEventListener('click', ()=>{
+    const t = document.getElementById('tree');
+    t.style.display = (t.style.display === 'none' ? 'block' : 'none');
+  });
+
+  document.getElementById('resetMsg').addEventListener('click', ()=>{
+    setStatus('Status: pronto para gerar o ZIP.');
+  });
+
+  const statusEl = document.getElementById('status');
+  function setStatus(msg, warn=false){
+    statusEl.textContent = "Status: " + msg;
+    statusEl.style.borderColor = warn ? "rgba(255,209,102,.35)" : "rgba(255,255,255,.12)";
+    statusEl.style.background = warn
+      ? "linear-gradient(135deg, rgba(255,209,102,.14), rgba(255,77,109,.10))"
+      : "linear-gradient(135deg, rgba(158,240,26,.10), rgba(0,245,212,.08))";
+  }
+
+  // Minimal ZIP generator (no external libs) using "store" (no compression)
+  // Implements enough of the ZIP format to be opened by most tools.
+  function crc32(buf){
+    let crc = ~0;
+    for (let i=0;i<buf.length;i++){
+      crc ^= buf[i];
+      for (let k=0;k<8;k++){
+        const m = -(crc & 1);
+        crc = (crc >>> 1) ^ (0xEDB88320 & m);
+      }
+    }
+    return (~crc) >>> 0;
+  }
+  function u16(n){ return new Uint8Array([n & 255, (n>>>8)&255]); }
+  function u32(n){ return new Uint8Array([n & 255, (n>>>8)&255, (n>>>16)&255, (n>>>24)&255]); }
+  function strBytes(s){ return new TextEncoder().encode(s); }
+  function concat(arrs){
+    const len = arrs.reduce((a,b)=>a+b.length,0);
+    const out = new Uint8Array(len);
+    let o=0;
+    for(const a of arrs){ out.set(a,o); o+=a.length; }
+    return out;
+  }
+
+  function makeZip(files){
+    // files: [{name, data(Uint8Array)}]
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    for(const f of files){
+      const nameB = strBytes(f.name);
+      const dataB = f.data;
+      const crc = crc32(dataB);
+      const compSize = dataB.length;
+      const uncompSize = dataB.length;
+
+      // Local file header
+      const local = concat([
+        u32(0x04034b50),
+        u16(20),          // version needed
+        u16(0),           // flags
+        u16(0),           // compression 0=store
+        u16(0), u16(0),   // mod time/date
+        u32(crc),
+        u32(compSize),
+        u32(uncompSize),
+        u16(nameB.length),
+        u16(0),           // extra length
+        nameB,
+        dataB
+      ]);
+      localParts.push(local);
+
+      // Central directory header
+      const central = concat([
+        u32(0x02014b50),
+        u16(20),          // version made by
+        u16(20),          // version needed
+        u16(0),           // flags
+        u16(0),           // compression
+        u16(0), u16(0),   // mod time/date
+        u32(crc),
+        u32(compSize),
+        u32(uncompSize),
+        u16(nameB.length),
+        u16(0),           // extra
+        u16(0),           // comment
+        u16(0),           // disk start
+        u16(0),           // internal attrs
+        u32(0),           // external attrs
+        u32(offset),
+        nameB
+      ]);
+      centralParts.push(central);
+
+      offset += local.length;
+    }
+
+    const centralDir = concat(centralParts);
+    const centralOffset = offset;
+    const centralSize = centralDir.length;
+
+    const eocd = concat([
+      u32(0x06054b50),
+      u16(0), u16(0),                // disk numbers
+      u16(files.length),
+      u16(files.length),
+      u32(centralSize),
+      u32(centralOffset),
+      u16(0)                         // comment length
+    ]);
+
+    return concat([...localParts, centralDir, eocd]);
+  }
+
+  function file(name, content){
+    return { name, data: strBytes(content) };
+  }
+
+  function buildProjectFiles(){
+    const pkg = {
+      name: "estoque-api",
+      version: "1.0.0",
+      private: true,
+      type: "commonjs",
+      scripts: {
+        dev: "nodemon src/server.js",
+        start: "node src/server.js",
+        prisma: "prisma",
+        "db:migrate": "prisma migrate dev",
+        "db:push": "prisma db push",
+        "db:studio": "prisma studio"
+      },
+      dependencies: {
+        "@prisma/client": "^5.20.0",
+        cors: "^2.8.5",
+        express: "^4.19.2",
+        morgan: "^1.10.0",
+        zod: "^3.23.8"
+      },
+      devDependencies: {
+        nodemon: "^3.1.4",
+        prisma: "^5.20.0"
+      }
+    };
+
+    const readme =
+`# estoque-api (exemplo)
+
+Scaffold simples de controle de estoque em Node.js (Express) + Prisma (SQLite).
+
+## Requisitos
+- Node 18+ (recomendado)
+- npm
+
+## Como rodar
+1) Instale dependências:
+\`\`\`bash
+npm i
+\`\`\`
+
+2) Configure ambiente:
+\`\`\`bash
+cp .env.example .env
+\`\`\`
+
+3) Rode migração e gere o cliente Prisma:
+\`\`\`bash
+npx prisma migrate dev --name init
+\`\`\`
+
+4) Suba o servidor:
+\`\`\`bash
+npm run dev
+\`\`\`
+
+Abra: http://localhost:3000/health
+
+## Endpoints (exemplo)
+- GET /health
+- GET /api/v1/products
+- POST /api/v1/products
+- POST /api/v1/stock/move
+
+> Observação: isto é um ponto de partida. Para "produção", recomendo Postgres, autenticação JWT, auditoria e testes.
+`;
+
+    const envEx =
+`# Copie para .env
+PORT=3000
+DATABASE_URL="file:./dev.db"
+`;
+
+    const prismaSchema =
+`generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id        String   @id @default(cuid())
+  sku       String   @unique
+  name      String
+  unit      String   @default("un")
+  cost      Float    @default(0)
+  price     Float    @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  movements StockMovement[]
+}
+
+enum MovementType {
+  IN
+  OUT
+  ADJUST
+}
+
+model StockMovement {
+  id        String       @id @default(cuid())
+  type      MovementType
+  qty       Int
+  reason    String?
+  createdAt DateTime     @default(now())
+
+  product   Product      @relation(fields: [productId], references: [id])
+  productId String
+
+  @@index([productId, createdAt])
+}
+`;
+
+    const serverJs =
+`require("dotenv").config();
+const app = require("./app");
+
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+  console.log(\`API rodando em http://localhost:\${PORT}\`);
+});
+`;
+
+    const appJs =
+`const express = require("express");
+const cors = require("cors");
+const morgan = require("morgan");
+
+const routes = require("./routes");
+
+const app = express();
+
+app.use(cors());
+app.use(express.json({ limit: "1mb" }));
+app.use(morgan("dev"));
+
+app.get("/health", (req, res) => res.json({ ok: true, ts: new Date().toISOString() }));
+
+app.use("/api/v1", routes);
+
+// handler simples
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: "Erro interno" });
+});
+
+module.exports = app;
+`;
+
+    const routesJs =
+`const express = require("express");
+const products = require("./modules/products/products.routes");
+const stock = require("./modules/stock/stock.routes");
+
+const router = express.Router();
+
+router.use("/products", products);
+router.use("/stock", stock);
+
+module.exports = router;
+`;
+
+    const prismaLib =
+`const { PrismaClient } = require("@prisma/client");
+
+const prisma = new PrismaClient();
+
+module.exports = { prisma };
+`;
+
+    const productsRoutes =
+`const express = require("express");
+const { z } = require("zod");
+const service = require("./products.service");
+
+const router = express.Router();
+
+router.get("/", async (req, res, next) => {
+  try {
+    const items = await service.list();
+    res.json(items);
+  } catch (e) { next(e); }
+});
+
+router.post("/", async (req, res, next) => {
+  try {
+    const schema = z.object({
+      sku: z.string().min(1),
+      name: z.string().min(1),
+      unit: z.string().min(1).optional(),
+      cost: z.number().nonnegative().optional(),
+      price: z.number().nonnegative().optional()
+    });
+    const data = schema.parse(req.body);
+    const created = await service.create(data);
+    res.status(201).json(created);
+  } catch (e) { next(e); }
+});
+
+module.exports = router;
+`;
+
+    const productsService =
+`const { prisma } = require("../../lib/prisma");
+
+async function list(){
+  return prisma.product.findMany({ orderBy: { createdAt: "desc" } });
+}
+
+async function create(data){
+  return prisma.product.create({ data });
+}
+
+module.exports = { list, create };
+`;
+
+    const stockRules =
+`// Regras de negócio simples
+function ensureNonNegative(currentQty, movement){
+  // movement: {type, qty}
+  if (movement.type === "OUT" && currentQty - movement.qty < 0){
+    const err = new Error("Movimentação inválida: saldo não pode ficar negativo.");
+    err.status = 400;
+    throw err;
+  }
+}
+
+module.exports = { ensureNonNegative };
+`;
+
+    const stockService =
+`const { prisma } = require("../../lib/prisma");
+const { ensureNonNegative } = require("./stock.rules");
+
+async function getCurrentQty(productId){
+  const moves = await prisma.stockMovement.findMany({ where: { productId } });
+  let qty = 0;
+  for (const m of moves){
+    if (m.type === "IN") qty += m.qty;
+    if (m.type === "OUT") qty -= m.qty;
+    if (m.type === "ADJUST") qty = m.qty; // ajuste define saldo
+  }
+  return qty;
+}
+
+async function move({ productId, type, qty, reason }){
+  const current = await getCurrentQty(productId);
+  ensureNonNegative(current, { type, qty });
+
+  const movement = await prisma.stockMovement.create({
+    data: { productId, type, qty, reason }
+  });
+
+  const after = await getCurrentQty(productId);
+  return { movement, balance: after };
+}
+
+module.exports = { move, getCurrentQty };
+`;
+
+    const stockRoutes =
+`const express = require("express");
+const { z } = require("zod");
+const service = require("./stock.service");
+
+const router = express.Router();
+
+// POST /api/v1/stock/move
+router.post("/move", async (req, res, next) => {
+  try {
+    const schema = z.object({
+      productId: z.string().min(1),
+      type: z.enum(["IN","OUT","ADJUST"]),
+      qty: z.number().int().nonnegative(),
+      reason: z.string().optional()
+    });
+    const data = schema.parse(req.body);
+    const result = await service.move(data);
+    res.status(201).json(result);
+  } catch (e) { next(e); }
+});
+
+module.exports = router;
+`;
+
+    return [
+      file("package.json", JSON.stringify(pkg, null, 2) + "\n"),
+      file("README.md", readme),
+      file(".env.example", envEx),
+      file("prisma/schema.prisma", prismaSchema),
+      file("src/server.js", serverJs),
+      file("src/app.js", appJs),
+      file("src/routes.js", routesJs),
+      file("src/lib/prisma.js", prismaLib),
+      file("src/modules/products/products.routes.js", productsRoutes),
+      file("src/modules/products/products.service.js", productsService),
+      file("src/modules/stock/stock.routes.js", stockRoutes),
+      file("src/modules/stock/stock.service.js", stockService),
+      file("src/modules/stock/stock.rules.js", stockRules)
+    ];
+  }
+
+  function downloadBlob(bytes, filename){
+    const blob = new Blob([bytes], { type: "application/zip" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1500);
+  }
+
+  document.getElementById("downloadZip").addEventListener("click", ()=>{
+    try{
+      setStatus("gerando ZIP…");
+      const files = buildProjectFiles();
+      const zipBytes = makeZip(files);
+      downloadBlob(zipBytes, "estoque-api-exemplo.zip");
+      setStatus("ZIP gerado. Descompacte e rode: npm i → npx prisma migrate dev --name init → npm run dev");
+    }catch(e){
+      console.error(e);
+      setStatus("falha ao gerar ZIP no navegador. Use a Opção A (CLI).", true);
+    }
+  });
+
+  document.getElementById("year").textContent = new Date().getFullYear();
+</script>
+</body>
+</html>

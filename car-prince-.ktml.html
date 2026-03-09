@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Used Car Price Prediction • Linear Regression</title>
+  <meta name="description" content="Projeto de predição de preço de carros usados usando regressão linear com demo interativa em HTML/JS." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #f9fafb;
+      --paper: #fff;
+      --ink: #222;
+      --muted: #555;
+      --accent: #1f4fff;
+      --radius: 16px;
+      --shadow: 0 14px 40px rgba(0,0,0,.08);
+      --max-width: 900px;
+      --ease: cubic-bezier(.2,.8,.2,1);
+      --font-sans: "IBM Plex Sans", system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif;
+      --font-serif: "Fraunces", serif;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    main {
+      background: var(--paper);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      max-width: var(--max-width);
+      width: 100%;
+      padding: 2rem 2.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 2.6rem;
+      margin-top: 0;
+      margin-bottom: 1rem;
+      color: var(--accent);
+      text-align: center;
+    }
+    p {
+      margin-top: 0;
+      margin-bottom: 2rem;
+      color: var(--muted);
+      font-size: 1rem;
+      text-align: center;
+    }
+    form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem 2rem;
+      margin-bottom: 2rem;
+    }
+    label {
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      display: block;
+      color: var(--ink);
+    }
+    input[type=number], select {
+      width: 100%;
+      padding: 0.5rem 0.7rem;
+      font-size: 1rem;
+      border-radius: 12px;
+      border: 1px solid #ccc;
+      transition: border-color 0.3s var(--ease);
+    }
+    input[type=number]:focus, select:focus {
+      border-color: var(--accent);
+      outline: none;
+      box-shadow: 0 0 6px var(--accent);
+    }
+    button {
+      grid-column: 1 / -1;
+      background-color: var(--accent);
+      color: white;
+      border: none;
+      padding: 0.85rem 1.2rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background-color 0.3s var(--ease);
+    }
+    button:hover {
+      background-color: #0d3bb8;
+    }
+    .result {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 1rem;
+    }
+    .metrics {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+    .metric {
+      background: #f0f4ff;
+      padding: 1rem 1.5rem;
+      border-radius: var(--radius);
+      box-shadow: 0 4px 12px rgba(31,79,255,.15);
+      min-width: 140px;
+      text-align: center;
+    }
+    .metric h4 {
+      margin: 0 0 0.5rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 1rem;
+    }
+    .metric p {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    canvas {
+      max-width: 100%;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      background: white;
+      display: block;
+      margin: 0 auto;
+    }
+    @media (max-width: 600px) {
+      form {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main role="main" aria-label="Used Car Price Prediction with Linear Regression">
+    <h1>Used Car Price Prediction</h1>
+    <p>Previsão de preço de carros usados usando regressão linear simples. Insira as características do carro e veja a previsão.</p>
+
+    <form id="carForm" aria-label="Formulário para entrada de características do carro">
+      <div>
+        <label for="year">Ano do carro</label>
+        <input type="number" id="year" name="year" min="1990" max="2026" value="2015" required />
+      </div>
+      <div>
+        <label for="mileage">Quilometragem (km)</label>
+        <input type="number" id="mileage" name="mileage" min="0" max="300000" step="1000" value="75000" required />
+      </div>
+      <div>
+        <label for="horsepower">Potência (HP)</label>
+        <input type="number" id="horsepower" name="horsepower" min="50" max="500" value="150" required />
+      </div>
+      <div>
+        <label for="doors">Número de portas</label>
+        <select id="doors" name="doors" required>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4" selected>4</option>
+          <option value="5">5</option>
+        </select>
+      </div>
+      <div>
+        <label for="fuel">Tipo de combustível</label>
+        <select id="fuel" name="fuel" required>
+          <option value="gasoline" selected>Gasolina</option>
+          <option value="diesel">Diesel</option>
+          <option value="electric">Elétrico</option>
+          <option value="hybrid">Híbrido</option>
+        </select>
+      </div>
+      <button type="submit" aria-label="Prever preço do carro">Prever Preço</button>
+    </form>
+
+    <div class="result" aria-live="polite" aria-atomic="true" id="priceResult">Preço previsto: —</div>
+
+    <div class="metrics" aria-label="Métricas do modelo">
+      <div class="metric">
+        <h4>R² (Teste)</h4>
+        <p id="r2Score">—</p>
+      </div>
+      <div class="metric">
+        <h4>RMSE (Teste)</h4>
+        <p id="rmseScore">—</p>
+      </div>
+    </div>
+
+    <canvas id="priceChart" width="900" height="400" aria-label="Gráfico de Preço Real vs Previsto"></canvas>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // Dataset sintético
+    const dataset = (() => {
+      const data = [];
+      const fuels = ['gasoline', 'diesel', 'electric', 'hybrid'];
+      const doorsOptions = [2,3,4,5];
+      for(let i=0; i<500; i++) {
+        const year = 1990 + Math.floor(Math.random() * 37);
+        const mileage = Math.floor(Math.random() * 300000);
+        const horsepower = 50 + Math.floor(Math.random() * 450);
+        const doors = doorsOptions[Math.floor(Math.random()*doorsOptions.length)];
+        const fuel = fuels[Math.floor(Math.random()*fuels.length)];
+
+        let price = 30000;
+        price += (year - 1990) * 800;
+        price -= mileage * 0.05;
+        price += horsepower * 120;
+        price += (doors - 2) * 500;
+        if(fuel === 'diesel') price += 1500;
+        else if(fuel === 'electric') price += 8000;
+        else if(fuel === 'hybrid') price += 5000;
+
+        price += (Math.random() - 0.5) * 4000;
+
+        data.push({year, mileage, horsepower, doors, fuel, price: Math.max(price, 1000)});
+      }
+      return data;
+    })();
+
+    function encodeFuel(fuel) {
+      switch(fuel) {
+        case 'gasoline': return 0;
+        case 'diesel': return 1;
+        case 'electric': return 2;
+        case 'hybrid': return 3;
+        default: return 0;
+      }
+    }
+
+    function prepareXY(data) {
+      const X = data.map(d => [
+        d.year,
+        d.mileage,
+        d.horsepower,
+        d.doors,
+        encodeFuel(d.fuel)
+      ]);
+      const y = data.map(d => d.price);
+      return {X, y};
+    }
+
+    // Linear Regression OLS
+    function linearRegressionTrain(X, y) {
+      const Xb = X.map(row => [1, ...row]);
+      const XT = transpose(Xb);
+      const XTX = multiplyMatrices(XT, Xb);
+      const XTXInv = invertMatrix(XTX);
+      const XTy = multiplyMatrices(XT, y.map(v => [v]));
+      const beta = multiplyMatrices(XTXInv, XTy).map(r => r[0]);
+      return beta;
+    }
+
+    function linearRegressionPredict(X, beta) {
+      const Xb = X.map(row => [1, ...row]);
+      return Xb.map(row => row.reduce((sum, val, i) => sum + val * beta[i], 0));
+    }
+
+    function transpose(A) {
+      return A[0].map((_, i) => A.map(row => row[i]));
+    }
+    function multiplyMatrices(A, B) {
+      const result = [];
+      for(let i=0; i<A.length; i++) {
+        result[i] = [];
+        for(let j=0; j<B[0].length; j++) {
+          let sum = 0;
+          for(let k=0; k<B.length; k++) {
+            sum += A[i][k] * B[k][j];
+          }
+          result[i][j] = sum;
+        }
+      }
+      return result;
+    }
+    function invertMatrix(M) {
+      const n = M.length;
+      const I = [];
+      for(let i=0; i<n; i++) {
+        I[i] = [];
+        for(let j=0; j<n; j++) {
+          I[i][j] = i === j ? 1 : 0;
+        }
+      }
+      for(let i=0; i<n; i++) {
+        let maxEl = Math.abs(M[i][i]);
+        let maxRow = i;
+        for(let k=i+1; k<n; k++) {
+          if(Math.abs(M[k][i]) > maxEl) {
+            maxEl = Math.abs(M[k][i]);
+            maxRow = k;
+          }
+        }
+        [M[i], M[maxRow]] = [M[maxRow], M[i]];
+        [I[i], I[maxRow]] = [I[maxRow], I[i]];
+
+        let diag = M[i][i];
+        if(diag === 0) throw new Error("Matrix not invertible");
+        for(let j=0; j<n; j++) {
+          M[i][j] /= diag;
+          I[i][j] /= diag;
+        }
+
+        for(let k=0; k<n; k++) {
+          if(k !== i) {
+            let c = M[k][i];
+            for(let j=0; j<n; j++) {
+              M[k][j] -= c * M[i][j];
+              I[k][j] -= c * I[i][j];
+            }
+          }
+        }
+      }
+      return I;
+    }
+
+    function r2Score(yTrue, yPred) {
+      const mean = yTrue.reduce((a,b)=>a+b,0)/yTrue.length;
+      let ssTot = 0, ssRes = 0;
+      for(let i=0; i<yTrue.length; i++) {
+        ssTot += (yTrue[i] - mean) ** 2;
+        ssRes += (yTrue[i] - yPred[i]) ** 2;
+      }
+      return 1 - ssRes / ssTot;
+    }
+    function rmse(yTrue, yPred) {
+      let mse = 0;
+      for(let i=0; i<yTrue.length; i++) {
+        mse += (yTrue[i] - yPred[i]) ** 2;
+      }
+      return Math.sqrt(mse / yTrue.length);
+    }
+
+    // Split dataset 80/20
+    function splitData(data) {
+      const shuffled = data.slice().sort(() => Math.random() - 0.5);
+      const splitIndex = Math.floor(shuffled.length * 0.8);
+      return {
+        train: shuffled.slice(0, splitIndex),
+        test: shuffled.slice(splitIndex)
+      };
+    }
+
+    // Chart.js
+    let chart = null;
+    function renderChart(yTrue, yPred) {
+      const ctx = document.getElementById('priceChart').getContext('2d');
+      if(chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: 'Preço Real',
+              data: yTrue.map(v => ({x: v, y: v})),
+              backgroundColor: 'rgba(31,79,255,0.6)',
+              showLine: true,
+              borderColor: 'rgba(31,79,255,0.8)',
+              borderWidth: 2,
+              type: 'line',
+              tension: 0
+            },
+            {
+              label: 'Preço Previsto',
+              data: yTrue.map((v,i) => ({x: v, y: yPred[i]})),
+              backgroundColor: 'rgba(31,79,255,0.3)',
+              showLine: false,
+              pointRadius: 4,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              title: { display: true, text: 'Preço Real (R$)' },
+              beginAtZero: false,
+            },
+            y: {
+              title: { display: true, text: 'Preço Previsto (R$)' },
+              beginAtZero: false,
+            }
+          },
+          plugins: {
+            legend: { position: 'top' },
+            tooltip: { mode: 'nearest' }
+          }
+        }
+      });
+    }
+
+    // Train model and update UI
+    const form = document.getElementById('carForm');
+    const priceResult = document.getElementById('priceResult');
+    const r2ScoreEl = document.getElementById('r2Score');
+    const rmseScoreEl = document.getElementById('rmseScore');
+
+    let beta = null;
+    let testX = null;
+    let testY = null;
+
+    function trainModel() {
+      const split = splitData(dataset);
+      const train = split.train;
+      const test = split.test;
+
+      const trainXY = prepareXY(train);
+      const testXY = prepareXY(test);
+
+      beta = linearRegressionTrain(trainXY.X, trainXY.y);
+      testX = testXY.X;
+      testY = testXY.y;
+
+      const yPred = linearRegressionPredict(testX, beta);
+      const r2 = r2Score(testY, yPred);
+      const rmseVal = rmse(testY, yPred);
+
+      r2ScoreEl.textContent = r2.toFixed(3);
+      rmseScoreEl.textContent = rmseVal.toFixed(0);
+
+      renderChart(testY, yPred);
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      if(!beta) trainModel();
+
+      const year = Number(form.year.value);
+      const mileage = Number(form.mileage.value);
+      const horsepower = Number(form.horsepower.value);
+      const doors = Number(form.doors.value);
+      const fuel = form.fuel.value;
+
+      const features = [year, mileage, horsepower, doors, encodeFuel(fuel)];
+      const pred = linearRegressionPredict([features], beta)[0];
+
+      priceResult.textContent = `Preço previsto: ${pred.toLocaleString('pt-BR', {style:'currency', currency:'BRL', minimumFractionDigits:0})}`;
+    });
+
+    // Initial training and chart render
+    trainModel();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1417 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#0a0a0c" />
+  <title>NETFLIX — Demo (UI Moderna com Ação Extra)</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg: #07070a;
+      --bg2:#0b0b10;
+      --panel: rgba(255,255,255,.06);
+      --panel2: rgba(255,255,255,.09);
+      --stroke: rgba(255,255,255,.12);
+      --stroke2: rgba(255,255,255,.16);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.68);
+      --muted2: rgba(255,255,255,.55);
+      --shadow: 0 16px 50px rgba(0,0,0,.55);
+      --shadow2: 0 10px 30px rgba(0,0,0,.45);
+      --radius-xl: 26px;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-sm: 12px;
+
+      --red: #e50914;
+      --red2:#ff1b2d;
+      --gold:#ffcf5a;
+      --cyan:#5eead4;
+
+      --max: 1200px;
+      --pad: clamp(16px, 3vw, 28px);
+      --h1: clamp(44px, 6.2vw, 88px);
+      --h2: clamp(22px, 2.4vw, 34px);
+      --h3: clamp(16px, 1.55vw, 20px);
+      --p:  clamp(14px, 1.25vw, 16px);
+
+      --ease: cubic-bezier(.2,.9,.2,1);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% -10%, rgba(229,9,20,.35), transparent 55%),
+        radial-gradient(900px 700px at 90% 10%, rgba(94,234,212,.16), transparent 55%),
+        radial-gradient(1200px 700px at 60% 110%, rgba(255,207,90,.10), transparent 55%),
+        linear-gradient(180deg, #050506 0%, #07070a 30%, #07070a 100%);
+      overflow-x:hidden;
+    }
+
+    a{color:inherit; text-decoration:none}
+    button, input{font:inherit}
+    ::selection{background: rgba(229,9,20,.35)}
+
+    .grain{
+      pointer-events:none;
+      position:fixed; inset:0;
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.28'/%3E%3C/svg%3E");
+      mix-blend-mode:overlay;
+      opacity:.08;
+      z-index:1;
+    }
+
+    header{
+      position:sticky; top:0;
+      z-index:50;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: linear-gradient(180deg, rgba(7,7,10,.88) 0%, rgba(7,7,10,.55) 60%, rgba(7,7,10,0) 100%);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .topbar{
+      max-width:var(--max);
+      margin:0 auto;
+      padding: 14px var(--pad);
+      display:flex;
+      align-items:center;
+      gap: 16px;
+    }
+
+    .logo{display:flex; align-items:center; gap:10px; min-width: 168px;}
+    .logo-mark{
+      width:34px; height:34px;
+      border-radius: 10px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.03)),
+        linear-gradient(135deg, var(--red) 0%, var(--red2) 55%, #ff5964 110%);
+      box-shadow: 0 10px 30px rgba(229,9,20,.22);
+      position:relative;
+      overflow:hidden;
+    }
+    .logo-mark:before{
+      content:"";
+      position:absolute; inset:-40% -20%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.35), transparent 55%);
+      transform: rotate(18deg);
+    }
+    .logo-type{display:flex; flex-direction:column; line-height:1;}
+    .logo-type strong{
+      font-family: "Bebas Neue", Inter, sans-serif;
+      letter-spacing:.08em;
+      font-size: 22px;
+      transform: translateY(1px);
+    }
+    .logo-type span{
+      color: var(--muted2);
+      font-size: 12px;
+      letter-spacing:.02em;
+      margin-top:3px;
+    }
+
+    nav{display:flex; align-items:center; gap: 10px; flex:1; min-width: 0;}
+    .nav-pills{
+      display:flex; align-items:center; gap: 8px;
+      padding: 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.08);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+      overflow:auto;
+      max-width: 620px;
+      scrollbar-width:none;
+    }
+    .nav-pills::-webkit-scrollbar{display:none}
+    .pill{
+      border:0;
+      color: rgba(255,255,255,.78);
+      background: transparent;
+      padding: 10px 12px;
+      border-radius: 999px;
+      cursor:pointer;
+      transition: transform .18s var(--ease), background .18s var(--ease), color .18s var(--ease);
+      white-space:nowrap;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing:.01em;
+    }
+    .pill:hover{background: rgba(255,255,255,.07); transform: translateY(-1px)}
+    .pill[aria-selected="true"]{
+      background: rgba(229,9,20,.16);
+      color: rgba(255,255,255,.95);
+      outline: 1px solid rgba(229,9,20,.28);
+    }
+
+    .actions{
+      display:flex; align-items:center; gap: 10px;
+      justify-content:flex-end;
+      min-width: 240px;
+    }
+    .search{position:relative; flex: 0 1 360px; min-width: 180px;}
+    .search input{
+      width:100%;
+      border-radius: 999px;
+      padding: 10px 38px 10px 40px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.05);
+      color: var(--text);
+      outline: none;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+      transition: border .2s var(--ease), background .2s var(--ease);
+      font-size: 13px;
+    }
+    .search input:focus{border-color: rgba(255,207,90,.28); background: rgba(255,255,255,.07);}
+    .search svg{position:absolute; left: 13px; top: 50%; transform: translateY(-50%); opacity:.75;}
+    .kbd{
+      position:absolute; right: 10px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+      color: rgba(255,255,255,.55);
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.10);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .icon-btn{
+      width: 40px; height: 40px;
+      display:grid; place-items:center;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.05);
+      cursor:pointer;
+      transition: transform .18s var(--ease), background .18s var(--ease), border-color .18s var(--ease);
+    }
+    .icon-btn:hover{transform: translateY(-1px); background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14)}
+    .icon-btn:active{transform: translateY(0px) scale(.98)}
+
+    .avatar{
+      width: 40px; height: 40px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.12);
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255,255,255,.22), transparent 55%),
+        linear-gradient(135deg, rgba(94,234,212,.22), rgba(229,9,20,.18));
+      box-shadow: 0 14px 30px rgba(0,0,0,.35);
+      position:relative;
+      overflow:hidden;
+    }
+    .avatar:after{
+      content:"";
+      position:absolute; inset:-30% -20%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.20), transparent);
+      transform: rotate(22deg);
+      opacity:.45;
+    }
+
+    main{position:relative; z-index:2;}
+    .wrap{
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 18px var(--pad) 80px;
+    }
+
+    .hero{
+      position:relative;
+      border-radius: var(--radius-xl);
+      overflow:hidden;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,.10);
+      background:
+        radial-gradient(900px 600px at 20% 20%, rgba(229,9,20,.35), transparent 55%),
+        radial-gradient(700px 500px at 80% 10%, rgba(255,207,90,.16), transparent 55%),
+        radial-gradient(900px 700px at 65% 90%, rgba(94,234,212,.14), transparent 55%),
+        linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      min-height: clamp(520px, 62vh, 680px);
+    }
+    .hero::before{
+      content:"";
+      position:absolute; inset:0;
+      background:
+        linear-gradient(90deg, rgba(7,7,10,.88) 0%, rgba(7,7,10,.55) 50%, rgba(7,7,10,.18) 70%, rgba(7,7,10,.0) 100%),
+        radial-gradient(900px 500px at 72% 40%, rgba(0,0,0,.35), transparent 60%);
+      pointer-events:none;
+    }
+    .hero-grid{
+      display:grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: clamp(18px, 3vw, 34px);
+      padding: clamp(18px, 3vw, 34px);
+      height:100%;
+      position:relative;
+    }
+
+    .hero-copy{
+      align-self:end;
+      padding: clamp(6px, 1vw, 10px) 0 10px;
+      max-width: 640px;
+    }
+    .badge{
+      display:inline-flex; align-items:center; gap: 10px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+      color: rgba(255,255,255,.84);
+      font-size: 12px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .dot{width:8px; height:8px; border-radius:99px; background: var(--red); box-shadow: 0 0 0 4px rgba(229,9,20,.18);}
+    h1{
+      margin: 14px 0 10px;
+      font-family: "Bebas Neue", Inter, sans-serif;
+      font-size: var(--h1);
+      letter-spacing: .04em;
+      line-height: .92;
+      text-shadow: 0 18px 60px rgba(0,0,0,.55);
+    }
+    .sub{
+      margin: 0 0 18px;
+      font-size: clamp(14px, 1.35vw, 18px);
+      color: rgba(255,255,255,.78);
+      line-height: 1.55;
+      max-width: 56ch;
+    }
+
+    .cta-row{display:flex; flex-wrap:wrap; gap: 12px; align-items:center;}
+    .btn{
+      display:inline-flex; align-items:center; gap: 10px;
+      padding: 12px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.06);
+      color: rgba(255,255,255,.90);
+      cursor:pointer;
+      transition: transform .18s var(--ease), background .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+      font-weight: 700;
+      letter-spacing: .01em;
+    }
+    .btn:hover{transform: translateY(-1px); background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.16)}
+    .btn:active{transform: translateY(0px) scale(.99)}
+    .btn-primary{
+      background: linear-gradient(135deg, rgba(229,9,20,.95), rgba(255,27,45,.85));
+      border-color: rgba(255,255,255,.10);
+      box-shadow: 0 16px 40px rgba(229,9,20,.22), inset 0 1px 0 rgba(255,255,255,.16);
+    }
+    .btn-primary:hover{box-shadow: 0 18px 55px rgba(229,9,20,.28), inset 0 1px 0 rgba(255,255,255,.18)}
+    .btn-ghost{background: rgba(255,255,255,.03);}
+
+    .meta{
+      display:flex; flex-wrap:wrap; gap: 14px;
+      margin-top: 16px;
+      color: rgba(255,255,255,.70);
+      font-size: 13px;
+      align-items:center;
+    }
+    .chip{
+      display:inline-flex; align-items:center; gap: 8px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+    .age{
+      font-weight: 800;
+      letter-spacing:.08em;
+      font-size: 12px;
+      color: rgba(255,255,255,.85);
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.12);
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    .hero-art{
+      position:relative;
+      align-self:stretch;
+      min-height: 420px;
+      border-radius: var(--radius-xl);
+      overflow:hidden;
+      border: 1px solid rgba(255,255,255,.10);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      box-shadow: var(--shadow2);
+    }
+    .hero-art:before{
+      content:"";
+      position:absolute; inset:0;
+      background:
+        radial-gradient(700px 500px at 70% 35%, rgba(229,9,20,.25), transparent 55%),
+        radial-gradient(600px 500px at 30% 80%, rgba(94,234,212,.16), transparent 55%),
+        linear-gradient(180deg, rgba(0,0,0,.0), rgba(0,0,0,.35));
+      pointer-events:none;
+    }
+    .filmstrip{
+      position:absolute; inset:0;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 14px;
+      transform: rotate(-2deg) scale(1.02);
+    }
+    .poster{
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: radial-gradient(120px 90px at 30% 30%, rgba(255,255,255,.16), transparent 55%),
+                  linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.03));
+      box-shadow: 0 18px 40px rgba(0,0,0,.45);
+      position:relative;
+      overflow:hidden;
+    }
+    .poster:after{
+      content:"";
+      position:absolute; inset:-40% -40%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent);
+      transform: rotate(18deg);
+      opacity:.35;
+    }
+    .poster .label{
+      position:absolute; left:12px; bottom:12px; right:12px;
+      display:flex; justify-content:space-between; align-items:flex-end;
+      gap: 10px;
+    }
+    .poster .t{font-family: "Bebas Neue", Inter, sans-serif; letter-spacing:.08em; font-size: 20px; line-height:1;}
+    .poster .s{font-size: 12px; color: rgba(255,255,255,.72); margin-top: 3px;}
+    .poster .score{
+      font-weight: 800;
+      font-size: 12px;
+      color: rgba(255,255,255,.9);
+      background: rgba(0,0,0,.35);
+      border: 1px solid rgba(255,255,255,.12);
+      padding: 6px 8px;
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .p1{background: radial-gradient(140px 120px at 30% 30%, rgba(229,9,20,.40), transparent 60%),
+                  radial-gradient(160px 120px at 75% 40%, rgba(255,207,90,.20), transparent 60%),
+                  linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.03));}
+    .p2{background: radial-gradient(140px 120px at 30% 30%, rgba(94,234,212,.22), transparent 60%),
+                  radial-gradient(200px 160px at 70% 70%, rgba(229,9,20,.20), transparent 62%),
+                  linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.03));}
+    .p3{background: radial-gradient(140px 120px at 30% 25%, rgba(255,207,90,.22), transparent 60%),
+                  radial-gradient(220px 180px at 70% 85%, rgba(94,234,212,.12), transparent 65%),
+                  linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.03));}
+    .p4{background: radial-gradient(140px 120px at 35% 35%, rgba(255,255,255,.15), transparent 60%),
+                  radial-gradient(240px 180px at 80% 70%, rgba(229,9,20,.22), transparent 62%),
+                  linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.03));}
+
+    .section{margin-top: clamp(22px, 3.2vw, 34px);}
+    .section-head{
+      display:flex; align-items:flex-end; justify-content:space-between;
+      gap: 18px; margin: 18px 2px 12px;
+    }
+    .section-head h2{margin:0; font-size: var(--h2); letter-spacing: .01em; line-height: 1.15;}
+    .section-head p{margin:0; color: var(--muted); font-size: 13px; max-width: 60ch; line-height:1.45;}
+    .tools{display:flex; gap: 10px; align-items:center;}
+    .tool{
+      border-radius: 999px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      color: rgba(255,255,255,.80);
+      cursor:pointer;
+      transition: transform .18s var(--ease), background .18s var(--ease), border-color .18s var(--ease);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing:.02em;
+      white-space:nowrap;
+    }
+    .tool:hover{transform: translateY(-1px); background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.14)}
+    .tool[aria-pressed="true"]{background: rgba(255,207,90,.12); border-color: rgba(255,207,90,.22); color: rgba(255,255,255,.92);}
+
+    .rail{
+      position:relative;
+      border-radius: var(--radius-xl);
+      border: 1px solid rgba(255,255,255,.08);
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      overflow:hidden;
+      box-shadow: 0 18px 50px rgba(0,0,0,.35);
+    }
+    .rail:before{
+      content:"";
+      position:absolute; inset:0;
+      background:
+        radial-gradient(900px 400px at 20% 0%, rgba(229,9,20,.16), transparent 55%),
+        radial-gradient(900px 400px at 80% 110%, rgba(94,234,212,.10), transparent 55%);
+      pointer-events:none;
+    }
+    .rail-inner{
+      position:relative;
+      display:flex;
+      gap: 12px;
+      padding: 14px;
+      overflow:auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width:none;
+    }
+    .rail-inner::-webkit-scrollbar{display:none}
+
+    .tile{
+      scroll-snap-align: start;
+      flex: 0 0 auto;
+      width: clamp(170px, 22vw, 260px);
+      aspect-ratio: 16 / 9;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: radial-gradient(120px 90px at 30% 30%, rgba(255,255,255,.14), transparent 55%),
+                  linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      box-shadow: 0 18px 36px rgba(0,0,0,.38);
+      position:relative;
+      overflow:hidden;
+      cursor:pointer;
+      transition: transform .22s var(--ease), border-color .22s var(--ease), filter .22s var(--ease);
+    }
+    .tile:hover{transform: translateY(-4px) scale(1.02); border-color: rgba(255,255,255,.18); filter: saturate(1.08);}
+    .tile:active{transform: translateY(-2px) scale(1.01)}
+    .tile .grad{position:absolute; inset:0; opacity: .95; mix-blend-mode: screen; pointer-events:none;}
+    .tile .info{
+      position:absolute; left:12px; right:12px; bottom:12px;
+      display:flex; justify-content:space-between; gap: 10px; align-items:flex-end;
+    }
+    .tile .title{font-weight: 800; letter-spacing:.01em; font-size: 14px; line-height:1.1;}
+    .tile .tag{color: rgba(255,255,255,.70); font-size: 12px; margin-top: 4px;}
+    .tile .mini{display:flex; flex-direction:column; align-items:flex-end; gap: 6px;}
+    .pill-mini{
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      color: rgba(255,255,255,.88);
+      background: rgba(0,0,0,.32);
+      border: 1px solid rgba(255,255,255,.12);
+      padding: 6px 8px;
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .play-fab{
+      width: 38px; height: 38px;
+      border-radius: 999px;
+      display:grid; place-items:center;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.08);
+      box-shadow: 0 18px 40px rgba(0,0,0,.45);
+      transition: transform .22s var(--ease), background .22s var(--ease);
+    }
+    .tile:hover .play-fab{transform: scale(1.06); background: rgba(255,255,255,.12)}
+    .tile:focus-visible{outline: 3px solid rgba(255,207,90,.35); outline-offset: 3px}
+
+    .editorial{
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: clamp(16px, 3vw, 28px);
+      margin-top: clamp(18px, 3vw, 26px);
+      align-items:stretch;
+    }
+    .synopsis, .sidepanel{
+      border-radius: var(--radius-xl);
+      border: 1px solid rgba(255,255,255,.08);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      box-shadow: 0 18px 50px rgba(0,0,0,.35);
+      overflow:hidden;
+      position:relative;
+    }
+    .synopsis:before{
+      content:"";
+      position:absolute; inset:0;
+      background:
+        radial-gradient(900px 500px at 10% 0%, rgba(229,9,20,.15), transparent 55%),
+        radial-gradient(900px 500px at 90% 120%, rgba(255,207,90,.10), transparent 55%);
+      pointer-events:none;
+    }
+    .sidepanel:before{
+      content:"";
+      position:absolute; inset:0;
+      background:
+        radial-gradient(600px 420px at 60% 20%, rgba(94,234,212,.12), transparent 55%),
+        radial-gradient(700px 500px at 30% 90%, rgba(229,9,20,.12), transparent 55%);
+      pointer-events:none;
+    }
+    .synopsis-inner, .sidepanel-inner{position:relative; padding: clamp(16px, 2.2vw, 26px); display:grid; gap: 12px;}
+    .synopsis h3{margin:0; font-size: var(--h2); line-height:1.15; letter-spacing:.01em;}
+    .synopsis p{margin:0; color: var(--muted); font-size: var(--p); line-height:1.65; max-width: 70ch;}
+    .facts{display:flex; flex-wrap:wrap; gap: 10px; margin-top: 4px;}
+    .sidepanel h4{margin:0; font-size: var(--h3); letter-spacing:.01em;}
+
+    .toggle-row{
+      display:flex; gap: 10px; flex-wrap:wrap;
+      align-items:center; justify-content:space-between;
+      padding-top: 6px;
+    }
+    .switch{display:flex; align-items:center; gap: 10px; color: rgba(255,255,255,.78); font-size: 13px; user-select:none;}
+    .switch input{position:absolute; opacity:0; pointer-events:none}
+    .track{
+      width: 46px; height: 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      position:relative;
+      transition: background .2s var(--ease), border-color .2s var(--ease);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .thumb{
+      position:absolute; top: 50%; left: 4px;
+      transform: translateY(-50%);
+      width: 22px; height: 22px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.88);
+      transition: transform .22s var(--ease);
+      box-shadow: 0 10px 18px rgba(0,0,0,.35);
+    }
+    .switch input:checked + .track{background: rgba(229,9,20,.20); border-color: rgba(229,9,20,.28);}
+    .switch input:checked + .track .thumb{transform: translateY(-50%) translateX(18px); background: rgba(255,255,255,.92);}
+
+    .notice{
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      color: rgba(255,255,255,.72);
+      font-size: 13px;
+      line-height:1.5;
+    }
+
+    footer{
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 30px var(--pad) 50px;
+      color: rgba(255,255,255,.55);
+      border-top: 1px solid rgba(255,255,255,.08);
+      z-index:2;
+      position:relative;
+    }
+    .foot{display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap: 18px;}
+    .foot small{display:block; line-height:1.6}
+    .links{display:flex; flex-wrap:wrap; gap: 10px 14px; justify-content:flex-end;}
+    .links a{
+      color: rgba(255,255,255,.62);
+      border-bottom: 1px solid transparent;
+      transition: color .18s var(--ease), border-color .18s var(--ease);
+      font-size: 13px;
+    }
+    .links a:hover{color: rgba(255,255,255,.86); border-color: rgba(255,255,255,.18)}
+
+    .modal{
+      position:fixed; inset:0;
+      display:none;
+      place-items:center;
+      z-index:200;
+      padding: 22px var(--pad);
+      background: rgba(0,0,0,.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .modal[aria-hidden="false"]{display:grid}
+    .dialog{
+      width:min(980px, 100%);
+      border-radius: 26px;
+      overflow:hidden;
+      border: 1px solid rgba(255,255,255,.12);
+      background:
+        radial-gradient(900px 480px at 20% 20%, rgba(229,9,20,.22), transparent 55%),
+        radial-gradient(800px 520px at 85% 60%, rgba(94,234,212,.12), transparent 55%),
+        linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      box-shadow: 0 30px 90px rgba(0,0,0,.65);
+      position:relative;
+    }
+    .dialog:before{
+      content:"";
+      position:absolute; inset:0;
+      background: linear-gradient(90deg, rgba(7,7,10,.75) 0%, rgba(7,7,10,.34) 52%, rgba(7,7,10,.10) 72%, rgba(7,7,10,0) 100%);
+      pointer-events:none;
+    }
+    .dialog-inner{
+      position:relative;
+      display:grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 0;
+      min-height: 520px;
+    }
+    .dialog-left{
+      padding: 22px 22px 18px;
+      display:flex;
+      flex-direction:column;
+      justify-content:flex-end;
+      gap: 12px;
+    }
+    .dialog-left .kicker{
+      display:flex; gap: 10px; align-items:center;
+      color: rgba(255,255,255,.78);
+      font-size: 12px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+    }
+    .dialog-left h3{
+      margin:0;
+      font-family: "Bebas Neue", Inter, sans-serif;
+      font-size: clamp(34px, 4vw, 56px);
+      letter-spacing:.06em;
+      line-height: .95;
+    }
+    .dialog-left p{
+      margin:0;
+      color: rgba(255,255,255,.74);
+      line-height:1.6;
+      max-width: 60ch;
+      font-size: 14px;
+    }
+    .dialog-actions{display:flex; flex-wrap:wrap; gap: 10px; margin-top: 10px;}
+    .dialog-right{
+      padding: 18px 18px 18px;
+      display:flex;
+      flex-direction:column;
+      gap: 12px;
+      border-left: 1px solid rgba(255,255,255,.08);
+      background: rgba(0,0,0,.18);
+    }
+    .dialog-top{display:flex; align-items:center; justify-content:space-between; gap: 12px;}
+    .close{
+      width: 42px; height: 42px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.05);
+      cursor:pointer;
+      transition: transform .18s var(--ease), background .18s var(--ease);
+    }
+    .close:hover{transform: translateY(-1px); background: rgba(255,255,255,.08)}
+    .close:active{transform: translateY(0px) scale(.98)}
+    .list{display:grid; gap: 10px; margin-top: 2px;}
+    .episode{
+      display:flex; gap: 12px; align-items:center;
+      padding: 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      transition: transform .18s var(--ease), background .18s var(--ease), border-color .18s var(--ease);
+    }
+    .episode:hover{transform: translateY(-1px); background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14)}
+    .thumbbox{
+      width: 72px; aspect-ratio: 16/9;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.10);
+      background:
+        radial-gradient(120px 80px at 30% 30%, rgba(229,9,20,.22), transparent 58%),
+        radial-gradient(120px 80px at 80% 70%, rgba(94,234,212,.10), transparent 62%),
+        linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      box-shadow: 0 14px 30px rgba(0,0,0,.35);
+      flex: 0 0 auto;
+      position:relative;
+      overflow:hidden;
+    }
+    .thumbbox:after{
+      content:"";
+      position:absolute; inset:-40% -40%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.16), transparent);
+      transform: rotate(18deg);
+      opacity:.25;
+    }
+    .episode strong{display:block; font-size: 13px; letter-spacing:.01em;}
+    .episode span{display:block; font-size: 12px; color: rgba(255,255,255,.66); margin-top: 4px; line-height:1.4;}
+
+    .reveal{opacity:0; transform: translateY(14px); animation: none;}
+    .reveal.is-in{animation: rise .75s var(--ease) forwards;}
+    @keyframes rise{to{opacity:1; transform: translateY(0)}}
+
+    @media (max-width: 980px){
+      .hero-grid{grid-template-columns: 1fr; padding: 18px}
+      .hero-art{min-height: 340px}
+      .actions{min-width: auto}
+      .logo{min-width: auto}
+      .dialog-inner{grid-template-columns: 1fr}
+      .dialog-right{border-left:0; border-top: 1px solid rgba(255,255,255,.08)}
+      .search{display:none}
+      .editorial{grid-template-columns: 1fr}
+    }
+    @media (max-width: 520px){
+      .nav-pills{max-width: 100%}
+      .actions{gap: 8px}
+      .icon-btn{width: 38px; height:38px}
+      .avatar{width: 38px; height:38px}
+      .hero{min-height: 560px}
+    }
+    @media (prefers-reduced-motion: reduce){
+      *{animation:none !important; transition:none !important; scroll-behavior:auto !important}
+      .reveal{opacity:1; transform:none}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header>
+    <div class="topbar">
+      <a class="logo" href="#" aria-label="Netflix Demo - Início">
+        <div class="logo-mark" aria-hidden="true"></div>
+        <div class="logo-type">
+          <strong>NETFLIX</strong>
+          <span>demo • UI moderna</span>
+        </div>
+      </a>
+
+      <nav aria-label="Navegação principal">
+        <div class="nav-pills" role="tablist" aria-label="Categorias">
+          <button class="pill" role="tab" aria-selected="true" data-filter="all">Início</button>
+          <button class="pill" role="tab" aria-selected="false" data-filter="trending">Em alta</button>
+          <button class="pill" role="tab" aria-selected="false" data-filter="series">Séries</button>
+          <button class="pill" role="tab" aria-selected="false" data-filter="movies">Filmes</button>
+          <button class="pill" role="tab" aria-selected="false" data-filter="doc">Documentários</button>
+          <button class="pill" role="tab" aria-selected="false" data-filter="kids">Infantil</button>
+        </div>
+      </nav>
+
+      <div class="actions" aria-label="Ações">
+        <div class="search" aria-label="Buscar títulos">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M10.5 18.5a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z" stroke="rgba(255,255,255,.75)" stroke-width="2"/>
+            <path d="M16.5 16.5 21 21" stroke="rgba(255,255,255,.75)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <input id="q" type="search" placeholder="Buscar por título, gênero..." autocomplete="off" />
+          <span class="kbd" aria-hidden="true">/</span>
+        </div>
+
+        <button class="icon-btn" aria-label="Notificações" title="Notificações">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 22a2.5 2.5 0 0 0 2.4-2H9.6A2.5 2.5 0 0 0 12 22Z" fill="rgba(255,255,255,.82)"/>
+            <path d="M18 16V11a6 6 0 0 0-12 0v5l-2 2h16l-2-2Z" stroke="rgba(255,255,255,.82)" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <button class="icon-btn" aria-label="Configurações" title="Configurações">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" stroke="rgba(255,255,255,.82)" stroke-width="1.8"/>
+            <path d="M19.4 15a7.9 7.9 0 0 0 .1-1 7.9 7.9 0 0 0-.1-1l2-1.5-2-3.4-2.4 1a8.3 8.3 0 0 0-1.7-1l-.3-2.6H10l-.3 2.6a8.3 8.3 0 0 0-1.7 1l-2.4-1-2 3.4L5.6 13a7.9 7.9 0 0 0-.1 1 7.9 7.9 0 0 0 .1 1l-2 1.5 2 3.4 2.4-1a8.3 8.3 0 0 0 1.7 1l.3 2.6h4.8l.3-2.6a8.3 8.3 0 0 0 1.7-1l2.4 1 2-3.4-2-1.5Z" stroke="rgba(255,255,255,.82)" stroke-width="1.2" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <div class="avatar" aria-label="Perfil" title="Perfil"></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <section class="hero reveal" aria-label="Destaque">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="badge"><span class="dot" aria-hidden="true"></span> Destaque de hoje • Original</div>
+            <h1>NOITE DE NÉON</h1>
+            <p class="sub">
+              Demo inspirada no Netflix: navegação rápida, trilhos horizontais eficientes,
+              foco em decisão (assistir / lista / detalhes) e visual 100% CSS (sem imagens externas).
+            </p>
+
+            <div class="cta-row" role="group" aria-label="Ações do destaque">
+              <button class="btn btn-primary" id="btnPlayHero">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M9 7.5v9l8-4.5-8-4.5Z" fill="white"/>
+                </svg>
+                Assistir
+              </button>
+              <button class="btn btn-ghost" id="btnMoreHero">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 7v10" stroke="rgba(255,255,255,.92)" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M7 12h10" stroke="rgba(255,255,255,.92)" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                Minha lista
+              </button>
+              <button class="btn" id="btnDetailsHero">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z" stroke="rgba(255,255,255,.9)" stroke-width="2"/>
+                  <path d="M12 11v6" stroke="rgba(255,255,255,.9)" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M12 7.5h.01" stroke="rgba(255,255,255,.9)" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+                Detalhes
+              </button>
+            </div>
+
+            <div class="meta" aria-label="Metadados do destaque">
+              <span class="chip"><span class="age">16+</span> Suspense • Sci‑fi</span>
+              <span class="chip">4K Ultra HD</span>
+              <span class="chip">Áudio: PT‑BR • EN</span>
+              <span class="chip">Duração: 2h 08m</span>
+            </div>
+          </div>
+
+          <aside class="hero-art reveal" aria-label="Mosaico de capas">
+            <div class="filmstrip" aria-hidden="true">
+              <div class="poster p1">
+                <div class="label">
+                  <div>
+                    <div class="t">VÓRTEX</div>
+                    <div class="s">Ação • 2026</div>
+                  </div>
+                  <div class="score">TOP 10</div>
+                </div>
+              </div>
+              <div class="poster p2">
+                <div class="label">
+                  <div>
+                    <div class="t">AZUL PROFUNDO</div>
+                    <div class="s">Drama • 2025</div>
+                  </div>
+                  <div class="score">96%</div>
+                </div>
+              </div>
+              <div class="poster p3">
+                <div class="label">
+                  <div>
+                    <div class="t">RISCO ZERO</div>
+                    <div class="s">Crime • 2026</div>
+                  </div>
+                  <div class="score">NOVA</div>
+                </div>
+              </div>
+              <div class="poster p4">
+                <div class="label">
+                  <div>
+                    <div class="t">LADO B</div>
+                    <div class="s">Doc • 2024</div>
+                  </div>
+                  <div class="score">8.9</div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section reveal" aria-label="Trilhos">
+        <div class="section-head">
+          <div>
+            <h2 id="railTitle">Em alta agora</h2>
+            <p id="railDesc">Trilho horizontal com scroll suave e modal. Use “/” para focar a busca.</p>
+          </div>
+          <div class="tools" aria-label="Ações do trilho">
+            <button class="tool" id="btnSnap" aria-pressed="true" title="Scroll com snap">Snap</button>
+            <button class="tool" id="btnAuto" aria-pressed="false" title="Auto preview (demo)">Auto</button>
+          </div>
+        </div>
+
+        <div class="rail" aria-label="Lista de títulos em alta">
+          <div class="rail-inner" id="rail" tabindex="0" aria-label="Trilho rolável"></div>
+        </div>
+      </section>
+
+      <section class="section reveal" aria-label="Filmes para assistir">
+        <div class="section-head">
+          <div>
+            <h2>Filmes para assistir</h2>
+            <p>Seleção (demo) com mais filmes de <strong>ação</strong>, além de drama, científico, suspense e terror.</p>
+          </div>
+        </div>
+
+        <div class="rail" aria-label="Lista de filmes para assistir">
+          <div class="rail-inner" id="moviesRail" tabindex="0" aria-label="Trilho rolável de filmes"></div>
+        </div>
+      </section>
+
+      <section class="editorial">
+        <article class="synopsis reveal" aria-label="Sinopse editorial">
+          <div class="synopsis-inner">
+            <h3>UI eficiente para catálogo: rápida no toque e no teclado.</h3>
+            <p>
+              Trilhos com overflow nativo, scroll-snap opcional, modal acessível (Esc fecha e retorna foco),
+              e “capas” geradas via CSS para manter a demo estável.
+            </p>
+            <div class="facts" aria-label="Destaques de design">
+              <span class="chip">Staggered reveal</span>
+              <span class="chip">IntersectionObserver</span>
+              <span class="chip">Modal acessível</span>
+              <span class="chip">Sem imagens externas</span>
+            </div>
+          </div>
+        </article>
+
+        <aside class="sidepanel reveal" aria-label="Preferências">
+          <div class="sidepanel-inner">
+            <h4>Preferências (demo)</h4>
+
+            <div class="toggle-row">
+              <label class="switch">
+                <input id="togHints" type="checkbox" checked />
+                <span class="track" aria-hidden="true"><span class="thumb" aria-hidden="true"></span></span>
+                Dicas de atalhos
+              </label>
+
+              <label class="switch">
+                <input id="togReduced" type="checkbox" />
+                <span class="track" aria-hidden="true"><span class="thumb" aria-hidden="true"></span></span>
+                Reduzir animações
+              </label>
+            </div>
+
+            <div class="notice" id="hintBox">
+              Atalhos: <strong>/</strong> buscar, <strong>Esc</strong> fechar modal,
+              <strong>←/→</strong> navegar no trilho quando focado.
+            </div>
+
+            <div class="notice" style="border-color: rgba(229,9,20,.22); background: rgba(229,9,20,.08); color: rgba(255,255,255,.78);">
+              Observação: esta é uma <strong>demo de UI</strong> (não é o Netflix real).
+            </div>
+          </div>
+        </aside>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="foot">
+      <div>
+        <small><strong style="color: rgba(255,255,255,.78);">Netflix UI Demo</strong> — com mais filmes de ação adicionados ao catálogo demo.</small>
+        <small>HTML/CSS/JS puro • responsivo • sem imagens externas.</small>
+      </div>
+      <div class="links" aria-label="Links">
+        <a href="#" id="openAbout">Sobre</a>
+        <a href="#" id="openA11y">Acessibilidade</a>
+        <a href="#" id="openPerf">Performance</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="modal" id="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Detalhes do título">
+    <div class="dialog" role="document">
+      <div class="dialog-inner">
+        <div class="dialog-left">
+          <div class="kicker">
+            <span class="dot" aria-hidden="true"></span>
+            <span id="mKicker">TÍTULO</span>
+          </div>
+          <h3 id="mTitle">NOITE DE NÉON</h3>
+          <p id="mDesc"></p>
+          <div class="dialog-actions">
+            <button class="btn btn-primary" id="mPlay">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M9 7.5v9l8-4.5-8-4.5Z" fill="white"/>
+              </svg>
+              Assistir
+            </button>
+            <button class="btn btn-ghost" id="mList">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 7v10" stroke="rgba(255,255,255,.92)" stroke-width="2" stroke-linecap="round"/>
+                <path d="M7 12h10" stroke="rgba(255,255,255,.92)" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              Minha lista
+            </button>
+            <button class="btn" id="mLike" aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 21s-7-4.6-9.4-8.6C.7 9.1 2.5 5.8 6 5.2c1.9-.3 3.5.6 4.6 1.9 1.1-1.3 2.7-2.2 4.6-1.9 3.5.6 5.3 3.9 3.4 7.2C19 16.4 12 21 12 21Z" stroke="rgba(255,255,255,.9)" stroke-width="1.8" fill="rgba(255,255,255,.06)"/>
+              </svg>
+              Curtir
+            </button>
+          </div>
+        </div>
+
+        <div class="dialog-right">
+          <div class="dialog-top">
+            <div class="chip" id="mMeta">16+ • 2h • 4K</div>
+            <button class="close" id="mClose" aria-label="Fechar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 6l12 12" stroke="rgba(255,255,255,.9)" stroke-width="2" stroke-linecap="round"/>
+                <path d="M18 6L6 18" stroke="rgba(255,255,255,.9)" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="notice" id="mNote">Detalhes (demo) — estrutura pronta para dados reais.</div>
+
+          <div class="list" aria-label="Lista de capítulos (demo)">
+            <div class="episode">
+              <div class="thumbbox" aria-hidden="true"></div>
+              <div>
+                <strong>Trailer • Corte rápido</strong>
+                <span>Uma sequência de tensão para testar a navegação.</span>
+              </div>
+            </div>
+            <div class="episode">
+              <div class="thumbbox" aria-hidden="true"></div>
+              <div>
+                <strong>Cena • Impacto</strong>
+                <span>Variações de ritmo para simular conteúdo.</span>
+              </div>
+            </div>
+            <div class="episode">
+              <div class="thumbbox" aria-hidden="true"></div>
+              <div>
+                <strong>Extra • Bastidores</strong>
+                <span>Uma lista simples para o layout de detalhes.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+    const titles = [
+      { id:"n1", name:"Noite de Néon", tag:"Suspense • Original", kind:"trending", age:"16+", dur:"2h 08m", qual:"4K", tone:["neon","thriller"], score:"TOP 10" },
+      { id:"n2", name:"Vórtex", tag:"Ação • 2026", kind:"trending", age:"14+", dur:"1h 54m", qual:"HDR", tone:["red","action"], score:"97%" },
+      { id:"n3", name:"Azul Profundo", tag:"Drama • 2025", kind:"movies", age:"12+", dur:"2h 21m", qual:"4K", tone:["cyan","drama"], score:"96%" },
+      { id:"n4", name:"Risco Zero", tag:"Crime • Série", kind:"series", age:"16+", dur:"8 eps", qual:"4K", tone:["gold","crime"], score:"NOVA" },
+      { id:"n5", name:"Lado B", tag:"Doc • Música", kind:"doc", age:"10+", dur:"1h 33m", qual:"HD", tone:["mono","doc"], score:"8.9" },
+      { id:"n6", name:"Circuito Fantasma", tag:"Sci‑fi • Série", kind:"series", age:"16+", dur:"10 eps", qual:"4K", tone:["neon","sci"], score:"TOP" },
+      { id:"n7", name:"Mares Pequenos", tag:"Infantil • Aventura", kind:"kids", age:"L", dur:"52m", qual:"HD", tone:["cyan","kids"], score:"NOVO" },
+      { id:"n8", name:"Quase Silêncio", tag:"Suspense • Filme", kind:"movies", age:"16+", dur:"1h 49m", qual:"HDR", tone:["red","thriller"], score:"93%" },
+      { id:"n9", name:"Linha do Tempo", tag:"Doc • Tecnologia", kind:"doc", age:"12+", dur:"6 eps", qual:"4K", tone:["gold","doc"], score:"88%" },
+    ];
+
+    // Atualizado: MAIS filmes de ação adicionados para você ver no app (trilho "Filmes para assistir")
+    const moviesForWatch = [
+      // AÇÃO (mais)
+      { id:"m1",  name:"Horizonte Vermelho",   tag:"Ação • 2025",        age:"16+", dur:"2h 10m", qual:"4K",  tone:["red","action"], score:"94%" },
+      { id:"m8",  name:"Chamas da Vingança",   tag:"Ação • 2026",        age:"18+", dur:"2h 12m", qual:"4K",  tone:["red","action"], score:"95%" },
+      { id:"m10", name:"Impacto Final",       tag:"Ação • 2024",        age:"16+", dur:"1h 58m", qual:"HDR", tone:["red","action"], score:"92%" },
+      { id:"m11", name:"Zona de Combate",     tag:"Ação • 2025",        age:"18+", dur:"2h 05m", qual:"4K",  tone:["red","action"], score:"90%" },
+      { id:"m12", name:"Força Letal",         tag:"Ação • 2026",        age:"18+", dur:"2h 15m", qual:"4K",  tone:["red","action"], score:"93%" },
+      { id:"m13", name:"Alvo Implacável",     tag:"Ação • 2024",        age:"16+", dur:"1h 50m", qual:"HDR", tone:["red","action"], score:"89%" },
+      { id:"m14", name:"Operação Eclipse",    tag:"Ação • 2025",        age:"16+", dur:"2h 08m", qual:"4K",  tone:["red","action"], score:"91%" },
+      { id:"m15", name:"Rota de Fuga",        tag:"Ação • 2026",        age:"14+", dur:"1h 47m", qual:"HDR", tone:["red","action"], score:"88%" },
+      { id:"m16", name:"A Última Investida",  tag:"Ação • 2025",        age:"16+", dur:"2h 03m", qual:"4K",  tone:["red","action"], score:"90%" },
+
+      // DRAMA
+      { id:"m2", name:"Ecos do Passado",      tag:"Drama • 2024",       age:"14+", dur:"1h 55m", qual:"HDR", tone:["cyan","drama"], score:"91%" },
+
+      // CIENTÍFICO
+      { id:"m3", name:"Singularidade",        tag:"Científico • 2026",  age:"16+", dur:"2h 05m", qual:"4K",  tone:["gold","sci"], score:"89%" },
+      { id:"m7", name:"O Último Experimento", tag:"Científico • 2025",  age:"16+", dur:"2h 00m", qual:"HDR", tone:["gold","sci"], score:"87%" },
+
+      // SUSPENSE
+      { id:"m4", name:"Noite Sombria",        tag:"Suspense • 2025",    age:"18+", dur:"1h 48m", qual:"HDR", tone:["neon","thriller"], score:"92%" },
+      { id:"m6", name:"Fragmentos da Mente",  tag:"Suspense • 2024",    age:"16+", dur:"1h 52m", qual:"4K",  tone:["neon","thriller"], score:"88%" },
+
+      // TERROR
+      { id:"m5", name:"Além do Véu",          tag:"Terror • 2026",      age:"18+", dur:"1h 50m", qual:"HD",  tone:["red","horror"], score:"90%" },
+      { id:"m9", name:"Sombras do Medo",      tag:"Terror • 2025",      age:"18+", dur:"1h 45m", qual:"HD",  tone:["red","horror"], score:"89%" },
+    ];
+
+    const rail = $("#rail");
+    const moviesRail = $("#moviesRail");
+    const q = $("#q");
+    const modal = $("#modal");
+    const mClose = $("#mClose");
+
+    const mTitle = $("#mTitle");
+    const mKicker = $("#mKicker");
+    const mDesc = $("#mDesc");
+    const mMeta = $("#mMeta");
+    const mLike = $("#mLike");
+
+    const btnSnap = $("#btnSnap");
+    const btnAuto = $("#btnAuto");
+    const hintBox = $("#hintBox");
+    const togHints = $("#togHints");
+    const togReduced = $("#togReduced");
+
+    let currentFilter = "trending";
+    let autoTimer = null;
+    let lastFocus = null;
+
+    function tileGradient(tone){
+      const map = {
+        neon: `radial-gradient(220px 130px at 30% 30%, rgba(229,9,20,.30), transparent 60%),
+               radial-gradient(260px 170px at 85% 80%, rgba(94,234,212,.16), transparent 64%),
+               linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.25))`,
+        red:  `radial-gradient(240px 140px at 30% 30%, rgba(229,9,20,.36), transparent 62%),
+               radial-gradient(220px 170px at 85% 75%, rgba(255,207,90,.12), transparent 68%),
+               linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.26))`,
+        cyan: `radial-gradient(240px 150px at 30% 25%, rgba(94,234,212,.18), transparent 62%),
+               radial-gradient(260px 180px at 85% 80%, rgba(229,9,20,.18), transparent 68%),
+               linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.26))`,
+        gold: `radial-gradient(240px 150px at 35% 30%, rgba(255,207,90,.18), transparent 62%),
+               radial-gradient(260px 190px at 85% 85%, rgba(94,234,212,.10), transparent 68%),
+               linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.26))`,
+        mono: `radial-gradient(240px 150px at 35% 30%, rgba(255,255,255,.14), transparent 62%),
+               radial-gradient(260px 190px at 85% 85%, rgba(229,9,20,.14), transparent 68%),
+               linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.26))`,
+        action:`radial-gradient(260px 150px at 25% 35%, rgba(229,9,20,.34), transparent 62%),
+               radial-gradient(260px 160px at 85% 70%, rgba(255,255,255,.10), transparent 70%),
+               linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.26))`,
+        thriller:`radial-gradient(260px 160px at 25% 30%, rgba(229,9,20,.30), transparent 62%),
+               radial-gradient(260px 160px at 85% 75%, rgba(0,0,0,.22), transparent 70%),
+               linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.28))`,
+        drama:`radial-gradient(260px 160px at 25% 30%, rgba(94,234,212,.14), transparent 62%),
+               radial-gradient(260px 160px at 85% 75%, rgba(255,207,90,.10), transparent 70%),
+               linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.26))`,
+        doc:`radial-gradient(260px 160px at 25% 30%, rgba(255,207,90,.12), transparent 62%),
+               radial-gradient(260px 160px at 85% 75%, rgba(255,255,255,.10), transparent 70%),
+               linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.26))`,
+        kids:`radial-gradient(260px 160px at 25% 30%, rgba(94,234,212,.18), transparent 62%),
+               radial-gradient(260px 160px at 85% 75%, rgba(255,207,90,.14), transparent 70%),
+               linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.20))`,
+        sci:`radial-gradient(260px 160px at 25% 30%, rgba(94,234,212,.16), transparent 62%),
+               radial-gradient(260px 160px at 85% 75%, rgba(229,9,20,.16), transparent 70%),
+               linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.26))`,
+        crime:`radial-gradient(260px 160px at 25% 30%, rgba(255,207,90,.14), transparent 62%),
+               radial-gradient(260px 160px at 85% 75%, rgba(229,9,20,.14), transparent 70%),
+               linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.26))`,
+        horror:`radial-gradient(260px 160px at 25% 30%, rgba(229,9,20,.28), transparent 62%),
+               radial-gradient(260px 160px at 85% 75%, rgba(0,0,0,.28), transparent 70%),
+               linear-gradient(180deg, rgba(255,255,255,.06), rgba(0,0,0,.32))`,
+      };
+      return map[tone] || map.neon;
+    }
+
+    function createTile(t, idx){
+      const tile = document.createElement("button");
+      tile.className = "tile reveal";
+      tile.type = "button";
+      tile.dataset.id = t.id;
+      tile.style.animationDelay = `${Math.min(idx * 70, 420)}ms`;
+      tile.setAttribute("aria-label", `Abrir detalhes de ${t.name}`);
+
+      const primaryTone = t.tone?.[0] || "neon";
+      const grad = document.createElement("div");
+      grad.className = "grad";
+      grad.style.background = tileGradient(primaryTone);
+
+      const info = document.createElement("div");
+      info.className = "info";
+      info.innerHTML = `
+        <div>
+          <div class="title">${t.name}</div>
+          <div class="tag">${t.tag}</div>
+        </div>
+        <div class="mini">
+          <div class="pill-mini">${t.score || "DEMO"}</div>
+          <div class="play-fab" aria-hidden="true" title="Assistir">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <path d="M9 7.5v9l8-4.5-8-4.5Z" fill="rgba(255,255,255,.92)"/>
+            </svg>
+          </div>
+        </div>
+      `;
+      tile.appendChild(grad);
+      tile.appendChild(info);
+
+      tile.addEventListener("click", () => openModal(t));
+
+      requestAnimationFrame(() => tile.classList.add("is-in"));
+      return tile;
+    }
+
+    function renderRail(){
+      const query = (q?.value || "").trim().toLowerCase();
+      const list = titles
+        .filter(t => (currentFilter === "all" ? true : t.kind === currentFilter))
+        .filter(t => !query || t.name.toLowerCase().includes(query) || t.tag.toLowerCase().includes(query));
+
+      rail.innerHTML = "";
+      list.forEach((t, idx) => rail.appendChild(createTile(t, idx)));
+
+      if (!list.length){
+        const empty = document.createElement("div");
+        empty.className = "notice";
+        empty.style.margin = "14px";
+        empty.textContent = "Nenhum título encontrado. Tente outra busca ou categoria.";
+        rail.appendChild(empty);
+      }
+    }
+
+    function renderMoviesRail(){
+      moviesRail.innerHTML = "";
+      moviesForWatch.forEach((t, idx) => moviesRail.appendChild(createTile(t, idx)));
+    }
+
+    function openModal(t){
+      lastFocus = document.activeElement;
+      $("#mKicker").textContent = (t.tag || "DEMO").toUpperCase();
+      $("#mTitle").textContent = (t.name || "TÍTULO").toUpperCase();
+      $("#mMeta").textContent = [t.age, t.dur, t.qual].filter(Boolean).join(" • ") || "Demo";
+
+      $("#mDesc").textContent =
+        `Título demo (“${t.name}”). Interface pronta para receber sinopse real, elenco, trailer, etc.`;
+
+      mLike.setAttribute("aria-pressed", "false");
+      mLike.dataset.liked = "0";
+
+      $("#mNote").textContent = "Detalhes (demo) — estrutura pronta para dados reais.";
+      modal.setAttribute("aria-hidden","false");
+      document.body.style.overflow = "hidden";
+      setTimeout(() => $("#mClose").focus(), 0);
+    }
+
+    function closeModal(){
+      modal.setAttribute("aria-hidden","true");
+      document.body.style.overflow = "";
+      if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+    }
+
+    $$(".pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        $$(".pill").forEach(b => b.setAttribute("aria-selected","false"));
+        btn.setAttribute("aria-selected","true");
+        currentFilter = btn.dataset.filter;
+
+        const map = {
+          all: ["Para você", "Mistura de tendências, séries e filmes."],
+          trending: ["Em alta agora", "O que está gerando conversa hoje."],
+          series: ["Séries", "Maratone com foco em temporadas e episódios."],
+          movies: ["Filmes", "Longas para assistir do começo ao fim."],
+          doc: ["Documentários", "Histórias reais, ciência e cultura."],
+          kids: ["Infantil", "Conteúdo leve com visual mais colorido."]
+        };
+        const [t, d] = map[currentFilter] || map.trending;
+        $("#railTitle").textContent = t;
+        $("#railDesc").textContent = d;
+
+        renderRail();
+      });
+    });
+
+    function focusSearch(){
+      if (!q) return;
+      const style = getComputedStyle(q);
+      if (style.display === "none") return;
+      q.focus();
+      q.select?.();
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey){
+        const tag = (document.activeElement?.tagName || "").toLowerCase();
+        const typing = ["input","textarea"].includes(tag);
+        if (!typing){
+          e.preventDefault();
+          focusSearch();
+        }
+      }
+      if (e.key === "Escape" && modal.getAttribute("aria-hidden")==="false"){
+        closeModal();
+      }
+    });
+
+    q?.addEventListener("input", () => renderRail());
+
+    function wireRailArrows(container){
+      container.addEventListener("keydown", (e) => {
+        if (!["ArrowLeft","ArrowRight"].includes(e.key)) return;
+        const dir = e.key === "ArrowRight" ? 1 : -1;
+        const tiles = $$(".tile", container);
+        const i = tiles.indexOf(document.activeElement);
+        if (i === -1) return;
+        const next = tiles[i + dir];
+        if (next){
+          e.preventDefault();
+          next.focus();
+          next.scrollIntoView({behavior:"smooth", inline:"start", block:"nearest"});
+        }
+      });
+    }
+    wireRailArrows(rail);
+    wireRailArrows(moviesRail);
+
+    $("#mClose").addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+
+    $("#mPlay").addEventListener("click", () => {
+      $("#mNote").textContent = "▶ Simulando reprodução… (demo)";
+      setTimeout(() => { $("#mNote").textContent = "Reprodução encerrada. (demo)"; }, 900);
+    });
+    $("#mList").addEventListener("click", () => {
+      $("#mNote").textContent = "Adicionado à sua lista. (demo)";
+      setTimeout(() => { $("#mNote").textContent = "Detalhes (demo) — estrutura pronta para dados reais."; }, 1100);
+    });
+    mLike.addEventListener("click", () => {
+      const liked = mLike.dataset.liked === "1";
+      mLike.dataset.liked = liked ? "0" : "1";
+      mLike.setAttribute("aria-pressed", liked ? "false" : "true");
+      $("#mNote").textContent = liked ? "Curtida removida. (demo)" : "Curtido. (demo)";
+      setTimeout(() => { $("#mNote").textContent = "Detalhes (demo) — estrutura pronta para dados reais."; }, 1000);
+    });
+
+    $("#btnDetailsHero").addEventListener("click", () => openModal(titles[0]));
+    $("#btnPlayHero").addEventListener("click", () => { openModal(titles[0]); $("#mPlay").click(); });
+    $("#btnMoreHero").addEventListener("click", () => { openModal(titles[0]); $("#mList").click(); });
+
+    btnSnap.addEventListener("click", () => {
+      const on = btnSnap.getAttribute("aria-pressed") === "true";
+      btnSnap.setAttribute("aria-pressed", String(!on));
+      rail.style.scrollSnapType = (!on) ? "x mandatory" : "none";
+      moviesRail.style.scrollSnapType = (!on) ? "x mandatory" : "none";
+    });
+
+    function stopAuto(){
+      if (autoTimer) clearInterval(autoTimer);
+      autoTimer = null;
+      btnAuto.setAttribute("aria-pressed", "false");
+    }
+    function startAuto(){
+      stopAuto();
+      btnAuto.setAttribute("aria-pressed", "true");
+      autoTimer = setInterval(() => {
+        rail.scrollBy({left: Math.min(420, rail.clientWidth * 0.7), behavior:"smooth"});
+        moviesRail.scrollBy({left: Math.min(420, moviesRail.clientWidth * 0.7), behavior:"smooth"});
+        if (rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 4) rail.scrollTo({left:0, behavior:"smooth"});
+        if (moviesRail.scrollLeft + moviesRail.clientWidth >= moviesRail.scrollWidth - 4) moviesRail.scrollTo({left:0, behavior:"smooth"});
+      }, 2200);
+    }
+    btnAuto.addEventListener("click", () => {
+      const on = btnAuto.getAttribute("aria-pressed") === "true";
+      on ? stopAuto() : startAuto();
+    });
+
+    togHints.addEventListener("change", () => {
+      hintBox.style.display = togHints.checked ? "block" : "none";
+    });
+
+    let io = null;
+    function setupReveal(){
+      if (io) io.disconnect();
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduce) { $$(".reveal").forEach(el => el.classList.add("is-in")); return; }
+      io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting){
+            en.target.classList.add("is-in");
+            io.unobserve(en.target);
+          }
+        });
+      }, {threshold: 0.12});
+      $$(".reveal").forEach(el => io.observe(el));
+    }
+
+    togReduced.addEventListener("change", () => {
+      document.documentElement.style.scrollBehavior = togReduced.checked ? "auto" : "smooth";
+      if (togReduced.checked){
+        $$(".reveal").forEach(el => { el.classList.add("is-in"); el.style.animation = "none"; el.style.opacity = 1; el.style.transform="none"; });
+      } else {
+        setupReveal();
+      }
+    });
+
+    function openInfo(title, text){
+      openModal({tag:"Info", name:title, age:"", dur:"", qual:"", score:""});
+      $("#mNote").textContent = text;
+      $("#mDesc").textContent = text;
+    }
+    $("#openAbout").addEventListener("click", (e) => { e.preventDefault(); openInfo("Sobre esta Demo", "Interface inspirada no padrão de streaming: hero + trilhos + modal. Tudo em CSS/SVG, sem imagens externas."); });
+    $("#openA11y").addEventListener("click", (e) => { e.preventDefault(); openInfo("Acessibilidade", "Semântica, contraste, foco visível, atalhos e modal com retorno de foco. Respeita 'reduzir movimento'."); });
+    $("#openPerf").addEventListener("click", (e) => { e.preventDefault(); openInfo("Performance", "Leve: sem imagens externas, trilhos com overflow nativo, e CSS moderno com poucos efeitos caros."); });
+
+    // Init
+    currentFilter = "trending";
+    renderRail();
+    renderMoviesRail();
+    setupReveal();
+    document.documentElement.style.scrollBehavior = "smooth";
+  </script>
+</body>
+</html>

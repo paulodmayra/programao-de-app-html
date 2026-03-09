@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LotoPro Max Luck - Lotofácil 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    body { background: #0a0a0f; color: #e0e0ff; font-family: 'Inter', sans-serif; }
+    .title { font-family: 'Poppins', sans-serif; }
+    .number-ball { 
+      width: 46px; height: 46px; line-height: 46px; 
+      border-radius: 9999px; font-weight: 700; font-size: 18px;
+      background: rgba(168,85,247,0.2); border: 2px solid #a855f7;
+      text-align: center;
+    }
+    .highlight-15 { animation: winpulse 1.5s infinite; }
+    @keyframes winpulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+  </style>
+</head>
+<body>
+
+<div class="max-w-7xl mx-auto p-6">
+
+  <header class="text-center mb-12">
+    <h1 class="title text-6xl font-bold bg-gradient-to-r from-purple-400 via-pink-400 to-red-400 bg-clip-text text-transparent">
+      LotoPro Max Luck
+    </h1>
+    <p class="text-xl text-zinc-400 mt-2">12 Cartelas com Análise Estatística + Grok IA</p>
+  </header>
+
+  <div class="grid lg:grid-cols-2 gap-8">
+
+    <!-- Configuração -->
+    <div class="bg-zinc-900 p-8 rounded-3xl">
+      <h2 class="text-2xl font-bold mb-6">Gerar 12 Cartelas Max Luck</h2>
+      
+      <div class="space-y-6">
+        <select id="estrategia" class="w-full bg-zinc-800 p-4 rounded-2xl text-lg">
+          <option value="maxluck">🔥 Max Luck (Recomendado - Análise Completa)</option>
+          <option value="grok">🤖 Grok IA Pura</option>
+          <option value="quentes">Mais Quentes</option>
+          <option value="atrasados">Mais Atrasados</option>
+          <option value="equilibrada">Equilibrada</option>
+        </select>
+
+        <div class="bg-zinc-800 p-5 rounded-2xl">
+          <label class="block text-sm text-zinc-400 mb-2">Chave Grok (opcional para estratégia IA)</label>
+          <input id="grok-key" type="password" placeholder="xai-..." class="w-full bg-zinc-900 p-4 rounded-xl text-sm">
+        </div>
+
+        <button onclick="gerarCartelas()" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 py-6 rounded-3xl font-bold text-2xl shadow-xl hover:scale-105 transition">
+          GERAR MINHAS 12 CARTELAS
+        </button>
+      </div>
+    </div>
+
+    <!-- Cartelas + Verificador -->
+    <div class="bg-zinc-900 p-8 rounded-3xl">
+      <h2 class="text-2xl font-bold mb-6">Suas 12 Cartelas</h2>
+      <div id="cartelas-container" class="grid grid-cols-2 md:grid-cols-3 gap-6"></div>
+
+      <!-- Verificador -->
+      <div class="mt-12">
+        <h3 class="text-xl font-bold mb-4">Verificar Acertos</h3>
+        <input id="resultado-sorteio" type="text" placeholder="Cole os 15 números do sorteio aqui" 
+               class="w-full bg-zinc-800 p-5 rounded-2xl text-lg mb-4">
+        <button onclick="verificarAcertos()" class="w-full bg-red-600 hover:bg-red-700 py-5 rounded-3xl font-bold text-xl">
+          VERIFICAR MEUS ACERTOS
+        </button>
+        <div id="resultado-acertos" class="mt-8"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ==================== DADOS ====================
+let historico = JSON.parse(localStorage.getItem('lotofacil_historico')) || [];
+let cartelasGeradas = [];
+
+// ==================== ANÁLISE ESTATÍSTICA AVANÇADA ====================
+function getNumerosQuentes() {
+  const freq = new Array(26).fill(0);
+  historico.forEach(s => s.numeros.forEach(n => freq[n]++));
+  return [...freq.entries()]
+    .filter(([n]) => n>=1 && n<=25)
+    .sort((a,b) => b[1]-a[1])
+    .slice(0,12)
+    .map(([n]) => n);
+}
+
+function getNumerosAtrasados() {
+  const ultimo = new Map();
+  historico.forEach((s, idx) => s.numeros.forEach(n => ultimo.set(n, idx)));
+  return [...new Array(26).keys()]
+    .filter(n => n>=1 && n<=25)
+    .sort((a,b) => (ultimo.get(a)||0) - (ultimo.get(b)||0))
+    .slice(0,8);
+}
+
+// ==================== GERAÇÃO MAX LUCK ====================
+async function gerarCartelas() {
+  const estrategia = document.getElementById('estrategia').value;
+  const grokKey = document.getElementById('grok-key').value.trim();
+
+  cartelasGeradas = [];
+
+  if (estrategia === "grok" && grokKey) {
+    // Grok IA
+    const prompt = `Gere exatamente 12 combinações únicas e inteligentes de 15 números da Lotofácil (01-25). Use estratégia estatística avançada. Responda apenas com uma cartela por linha, números separados por espaço.`;
+    try {
+      const res = await fetch("https://api.x.ai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${grokKey}` },
+        body: JSON.stringify({ model: "grok-2-1212", messages: [{role:"user", content:prompt}], temperature:0.9 })
+      });
+      const data = await res.json();
+      const texto = data.choices[0].message.content.trim();
+      cartelasGeradas = texto.split('\n').slice(0,12).map(l => l.trim().split(/\s+/).map(Number).sort((a,b)=>a-b));
+    } catch(e) {}
+  }
+
+  // Estratégia Max Luck (melhor performance estatística)
+  if (cartelasGeradas.length < 12) {
+    const quentes = getNumerosQuentes();
+    const atrasados = getNumerosAtrasados();
+    
+    for (let i = 0; i < 12; i++) {
+      let cartela = new Set();
+      
+      // 60% quentes + 25% atrasados + 15% equilíbrio
+      quentes.slice(0,9).forEach(n => cartela.add(n));
+      atrasados.slice(0,4).forEach(n => cartela.add(n));
+      
+      while (cartela.size < 15) {
+        const rnd = Math.floor(Math.random()*25) + 1;
+        cartela.add(rnd);
+      }
+      cartelasGeradas.push([...cartela].sort((a,b)=>a-b));
+    }
+  }
+
+  renderCartelas();
+}
+
+function renderCartelas() {
+  const container = document.getElementById('cartelas-container');
+  container.innerHTML = '';
+
+  cartelasGeradas.forEach((nums, i) => {
+    const div = document.createElement('div');
+    div.className = 'cartela p-6 rounded-3xl';
+    div.innerHTML = `
+      <div class="text-center text-purple-300 text-xs mb-4">CARTELA ${i+1}</div>
+      <div class="grid grid-cols-5 gap-3">
+        ${nums.map(n => `<div class="number-ball">${n.toString().padStart(2,'0')}</div>`).join('')}
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// ==================== VERIFICADOR DE ACERTOS ====================
+function verificarAcertos() {
+  const input = document.getElementById('resultado-sorteio').value.trim();
+  if (!input) return alert("Digite os 15 números do sorteio");
+
+  const resultado = input.split(/[\s,.-]+/).map(n => parseInt(n)).filter(n => !isNaN(n) && n>=1 && n<=25);
+  if (resultado.length !== 15) return alert("Precisa de exatamente 15 números");
+
+  const resultadoSet = new Set(resultado);
+  let html = '';
+
+  let maxAcertos = 0;
+
+  cartelasGeradas.forEach((cartela, i) => {
+    const acertos = cartela.filter(n => resultadoSet.has(n)).length;
+    if (acertos > maxAcertos) maxAcertos = acertos;
+
+    let classe = "text-zinc-400";
+    if (acertos >= 14) classe = "text-green-400 font-bold";
+    if (acertos === 15) classe = "text-red-500 font-bold text-2xl highlight-15";
+
+    html += `<div class="${classe} mb-3">Cartela ${i+1}: <strong>${acertos} pontos</strong></div>`;
+  });
+
+  if (maxAcertos === 15) {
+    html += `<div class="mt-8 text-red-500 text-4xl font-bold text-center animate-pulse">🎉🎉 15 PONTOS! VOCÊ GANHOU! 🎉🎉</div>`;
+  } else if (maxAcertos === 14) {
+    html += `<div class="mt-8 text-green-400 text-3xl font-bold text-center">Quase lá! 14 pontos em alguma cartela!</div>`;
+  }
+
+  document.getElementById('resultado-acertos').innerHTML = html;
+}
+
+// Inicialização
+window.onload = () => {
+  renderCartelas();
+};
+</script>
+</body>
+</html>

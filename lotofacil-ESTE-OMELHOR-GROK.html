@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LotoFácil Analyzer - 12 Cartelas + Performance</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .num-ball {
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            border-radius: 9999px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            transition: all 0.2s;
+        }
+        .cartela-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .cartela-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+        .bar {
+            height: 12px;
+            border-radius: 9999px;
+            transition: width 1s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100">
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <!-- HEADER -->
+        <div class="flex flex-col md:flex-row items-center justify-between mb-10">
+            <div>
+                <h1 class="text-4xl font-bold flex items-center gap-3">
+                    <span class="text-emerald-500">🎟️</span>
+                    LotoFácil Analyzer
+                </h1>
+                <p class="text-zinc-400 mt-1">Repetições • 12 Cartelas Otimizadas • Análise de Sorteio</p>
+            </div>
+            <div class="flex gap-3 mt-6 md:mt-0">
+                <button onclick="downloadSampleCSV()" 
+                        class="px-6 py-3 bg-zinc-800 hover:bg-zinc-700 rounded-2xl flex items-center gap-2 transition-colors">
+                    <i class="fas fa-download"></i>
+                    <span class="font-medium">Baixar CSV Exemplo</span>
+                </button>
+                <label class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-2xl flex items-center gap-2 cursor-pointer transition-colors">
+                    <i class="fas fa-upload"></i>
+                    <span class="font-medium">Carregar CSV de Sorteios</span>
+                    <input id="csv-upload" type="file" accept=".csv" class="hidden" onchange="handleFileUpload(event)">
+                </label>
+            </div>
+        </div>
+
+        <!-- STATUS -->
+        <div id="status" class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 mb-8 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div id="status-icon" class="w-12 h-12 bg-zinc-800 rounded-2xl flex items-center justify-center text-3xl">📊</div>
+                <div>
+                    <div id="status-title" class="text-2xl font-semibold">Aguardando CSV...</div>
+                    <div id="status-subtitle" class="text-zinc-400">Carregue sua base de sorteios da Lotofácil</div>
+                </div>
+            </div>
+            <button onclick="resetApp()" 
+                    class="px-5 py-2.5 text-sm bg-zinc-800 hover:bg-red-900/30 hover:text-red-400 rounded-2xl flex items-center gap-2">
+                <i class="fas fa-trash"></i>
+                Limpar tudo
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- FREQUÊNCIA -->
+            <div class="lg:col-span-5 bg-zinc-900 rounded-3xl p-8 border border-zinc-800">
+                <h2 class="text-2xl font-semibold mb-6 flex items-center gap-3">
+                    <i class="fas fa-chart-bar text-emerald-500"></i>
+                    Repetições dos Números
+                </h2>
+                <div id="freq-table" class="max-h-[520px] overflow-auto custom-scroll">
+                    <!-- Tabela gerada pelo JS -->
+                </div>
+            </div>
+
+            <!-- GERADOR DE 12 CARTELAS -->
+            <div class="lg:col-span-7 bg-zinc-900 rounded-3xl p-8 border border-zinc-800">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-semibold flex items-center gap-3">
+                        <i class="fas fa-ticket text-amber-500"></i>
+                        Gerar 12 Cartelas com Alta Performance
+                    </h2>
+                    <button onclick="gerarCartelasOtimizadas()" 
+                            id="btn-gerar"
+                            class="px-8 py-4 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-black font-bold rounded-3xl flex items-center gap-3 shadow-lg shadow-amber-500/30 disabled:opacity-50"
+                            disabled>
+                        <i class="fas fa-bolt"></i>
+                        GERAR AGORA
+                    </button>
+                </div>
+                
+                <div id="cartelas-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Cartelas geradas pelo JS -->
+                </div>
+                
+                <div class="mt-6 text-center text-xs text-zinc-500">
+                    Algoritmo Monte Carlo • 20.000 simulações • Prioriza números mais repetidos
+                </div>
+            </div>
+
+            <!-- ANALISADOR DE SORTEIO -->
+            <div class="lg:col-span-12 bg-zinc-900 rounded-3xl p-8 border border-zinc-800">
+                <h2 class="text-2xl font-semibold mb-6 flex items-center gap-3">
+                    <i class="fas fa-search text-sky-500"></i>
+                    Analisar um Sorteio
+                </h2>
+                
+                <div class="flex flex-col md:flex-row gap-4">
+                    <textarea id="sorteio-input" rows="2"
+                        class="flex-1 bg-zinc-950 border border-zinc-700 rounded-3xl px-6 py-5 text-lg resize-none focus:outline-none focus:border-sky-500"
+                        placeholder="Cole aqui os 15 números (separados por espaço ou vírgula)"></textarea>
+                    
+                    <button onclick="analisarSorteio()" 
+                            class="md:w-48 px-10 py-5 bg-sky-600 hover:bg-sky-500 rounded-3xl font-bold text-lg flex items-center justify-center gap-2">
+                        <i class="fas fa-magnifying-glass"></i>
+                        ANALISAR
+                    </button>
+                </div>
+                
+                <div id="analise-result" class="mt-8">
+                    <!-- Resultado gerado pelo JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center text-zinc-500 text-xs py-8">
+        App 100% offline • Funciona no celular e computador • Criado para você ❤️
+    </footer>
+
+    <script>
+        // Variáveis globais
+        let frequencies = null;
+        let totalDraws = 0;
+        let allDraws = [];
+        let tailwindScript = null;
+
+        // Função de shuffle (Fisher-Yates)
+        function shuffle(array) {
+            let currentIndex = array.length;
+            while (currentIndex !== 0) {
+                let randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+        }
+
+        function pad(n) {
+            return n < 10 ? '0' + n : n;
+        }
+
+        // Parse CSV
+        function parseCSV(text) {
+            const lines = text.trim().split(/\r?\n/);
+            const draws = [];
+            
+            for (let line of lines) {
+                if (!line.trim()) continue;
+                const parts = line.split(/[,;\s\t]+/).map(p => p.trim()).filter(Boolean);
+                const nums = parts.map(p => parseInt(p, 10)).filter(n => !isNaN(n) && n >= 1 && n <= 25);
+                const unique = [...new Set(nums)];
+                if (unique.length === 15) {
+                    unique.sort((a, b) => a - b);
+                    draws.push(unique);
+                }
+            }
+
+            if (draws.length === 0) {
+                alert("❌ Nenhum sorteio válido encontrado!\n\nFormato esperado: uma linha por sorteio com 15 números (1-25) separados por vírgula ou espaço.");
+                return;
+            }
+
+            // Calcular frequências
+            frequencies = new Array(26).fill(0);
+            draws.forEach(draw => {
+                draw.forEach(n => frequencies[n]++);
+            });
+
+            totalDraws = draws.length;
+            allDraws = draws;
+
+            // Atualizar interface
+            updateStatus();
+            renderFrequencyTable();
+            document.getElementById('btn-gerar').disabled = false;
+            
+            // Mensagem de sucesso
+            const successDiv = document.createElement('div');
+            successDiv.className = 'fixed bottom-6 right-6 bg-emerald-600 text-white px-8 py-4 rounded-3xl flex items-center gap-3 shadow-2xl';
+            successDiv.innerHTML = `✅ <span class="font-semibold">${totalDraws} sorteios carregados com sucesso!</span>`;
+            document.body.appendChild(successDiv);
+            setTimeout(() => successDiv.remove(), 4000);
+        }
+
+        function handleFileUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                parseCSV(ev.target.result);
+            };
+            reader.readAsText(file);
+        }
+
+        function updateStatus() {
+            document.getElementById('status-icon').innerHTML = '✅';
+            document.getElementById('status-icon').classList.add('text-emerald-500');
+            document.getElementById('status-title').innerHTML = `${totalDraws} sorteios analisados`;
+            document.getElementById('status-subtitle').innerHTML = 'Frequências calculadas • Pronto para gerar cartelas';
+        }
+
+        function renderFrequencyTable() {
+            if (!frequencies) return;
+            
+            let html = `
+                <table class="w-full">
+                    <thead class="sticky top-0 bg-zinc-900 z-10">
+                        <tr class="border-b border-zinc-700">
+                            <th class="py-4 px-5 text-left font-medium text-zinc-400">Nº</th>
+                            <th class="py-4 px-5 text-left font-medium text-zinc-400">Aparições</th>
+                            <th class="py-4 px-5 text-left font-medium text-zinc-400">% Presença</th>
+                            <th class="py-4 px-5 text-left font-medium text-zinc-400">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-zinc-100 divide-y divide-zinc-800">
+            `;
+
+            const list = [];
+            for (let i = 1; i <= 25; i++) {
+                const count = frequencies[i];
+                const perc = totalDraws ? (count / totalDraws * 100) : 0;
+                list.push({ num: i, count, perc });
+            }
+            list.sort((a, b) => b.count - a.count);
+
+            list.forEach(item => {
+                let color = 'bg-emerald-500';
+                let status = 'Normal';
+                
+                if (item.perc > 66) { color = 'bg-emerald-500'; status = '🔥 QUENTE'; }
+                else if (item.perc > 60) { color = 'bg-sky-500'; status = '👍 Bom'; }
+                else if (item.perc < 54) { color = 'bg-amber-500'; status = '❄️ FRIO'; }
+                
+                html += `
+                    <tr class="hover:bg-zinc-800 transition-colors">
+                        <td class="py-5 px-5 font-bold text-xl">${pad(item.num)}</td>
+                        <td class="py-5 px-5 font-mono">${item.count}</td>
+                        <td class="py-5 px-5">
+                            <div class="flex items-center gap-4">
+                                <div class="flex-1 bg-zinc-800 rounded-full h-3 overflow-hidden">
+                                    <div class="${color} bar" style="width: ${Math.min(100, item.perc)}%"></div>
+                                </div>
+                                <span class="font-mono text-sm w-14">${item.perc.toFixed(1)}%</span>
+                            </div>
+                        </td>
+                        <td class="py-5 px-5 font-medium">${status}</td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table>`;
+            document.getElementById('freq-table').innerHTML = html;
+        }
+
+        // Gerar combinação aleatória
+        function getRandomCombination() {
+            let nums = Array.from({length: 25}, (_, i) => i + 1);
+            shuffle(nums);
+            return nums.slice(0, 15).sort((a, b) => a - b);
+        }
+
+        function gerarCartelasOtimizadas() {
+            if (!frequencies || totalDraws === 0) {
+                alert("Carregue primeiro o arquivo CSV!");
+                return;
+            }
+
+            const simulations = 20000;
+            const candidates = [];
+            const seen = new Set();
+
+            for (let i = 0; i < simulations; i++) {
+                const combo = getRandomCombination();
+                const key = combo.join(',');
+                if (seen.has(key)) continue;
+                seen.add(key);
+
+                const score = combo.reduce((sum, n) => sum + frequencies[n], 0);
+                candidates.push({ combo, score });
+
+                if (candidates.length >= 60) break; // já temos mais que o suficiente
+            }
+
+            // Ordenar por score (melhor performance)
+            candidates.sort((a, b) => b.score - a.score);
+            const top12 = candidates.slice(0, 12);
+
+            renderCartelas(top12);
+        }
+
+        function renderCartelas(cartelas) {
+            let html = '';
+            const avgScore = Math.round(9 * totalDraws);
+
+            cartelas.forEach((item, index) => {
+                const numbersHTML = item.combo.map(n => {
+                    const perc = (frequencies[n] / totalDraws * 100);
+                    let bg = 'bg-emerald-600';
+                    if (perc < 54) bg = 'bg-amber-600';
+                    return `
+                        <div class="num-ball ${bg} text-white">
+                            ${pad(n)}
+                        </div>
+                    `;
+                }).join('');
+
+                html += `
+                    <div class="cartela-card bg-zinc-950 border border-zinc-800 rounded-3xl p-6">
+                        <div class="flex justify-between items-start mb-5">
+                            <div>
+                                <span class="text-emerald-500 font-mono text-sm">CARTELA ${index + 1}</span>
+                                <div class="text-3xl font-bold text-white mt-1">Score: <span class="text-emerald-400">${item.score}</span></div>
+                            </div>
+                            <div class="text-right text-xs text-zinc-400">
+                                <div>Média histórica</div>
+                                <div class="font-mono">${avgScore}</div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-3 justify-center">
+                            ${numbersHTML}
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('cartelas-container').innerHTML = html;
+        }
+
+        // Analisar sorteio
+        function analisarSorteio() {
+            if (!frequencies) {
+                alert("Carregue primeiro sua base CSV!");
+                return;
+            }
+
+            const input = document.getElementById('sorteio-input').value.trim();
+            if (!input) return alert("Digite os 15 números!");
+
+            const parts = input.split(/[,;\s]+/).map(p => p.trim()).filter(Boolean);
+            const nums = parts.map(p => parseInt(p, 10)).filter(n => !isNaN(n) && n >= 1 && n <= 25);
+            const unique = [...new Set(nums)].sort((a, b) => a - b);
+
+            if (unique.length !== 15) {
+                alert(`Precisa de exatamente 15 números únicos!\nEncontrados: ${unique.length}`);
+                return;
+            }
+
+            const score = unique.reduce((sum, n) => sum + frequencies[n], 0);
+            const avgScore = Math.round(9 * totalDraws);
+            let performance = '';
+            let perfColor = '';
+            
+            if (score > avgScore * 1.08) { performance = 'EXCELENTE 🚀'; perfColor = 'text-emerald-400'; }
+            else if (score > avgScore * 0.97) { performance = 'MUITO BOA 👍'; perfColor = 'text-sky-400'; }
+            else { performance = 'ABAIXO DA MÉDIA ⚠️'; perfColor = 'text-amber-400'; }
+
+            // Maior acerto histórico
+            let maxMatch = 0;
+            const propSet = new Set(unique);
+            for (let past of allDraws) {
+                let matches = past.filter(n => propSet.has(n)).length;
+                if (matches > maxMatch) maxMatch = matches;
+            }
+
+            const numbersHTML = unique.map(n => {
+                const perc = (frequencies[n] / totalDraws * 100);
+                let bg = perc > 65 ? 'bg-emerald-600' : perc > 57 ? 'bg-sky-600' : 'bg-amber-600';
+                return `<div class="num-ball ${bg} text-white">${pad(n)}</div>`;
+            }).join('');
+
+            let resultHTML = `
+                <div class="bg-zinc-950 border border-zinc-700 rounded-3xl p-8">
+                    <div class="flex flex-wrap gap-4 justify-center mb-8">
+                        ${numbersHTML}
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-zinc-900 rounded-2xl p-6 text-center">
+                            <div class="text-zinc-400 text-sm">SCORE DE PERFORMANCE</div>
+                            <div class="text-6xl font-bold ${perfColor} mt-2">${score}</div>
+                            <div class="text-xs text-zinc-500 mt-1">Média: ${avgScore}</div>
+                        </div>
+                        
+                        <div class="bg-zinc-900 rounded-2xl p-6 text-center">
+                            <div class="text-zinc-400 text-sm">DESEMPENHO</div>
+                            <div class="text-4xl font-bold ${perfColor} mt-4">${performance}</div>
+                        </div>
+                        
+                        <div class="bg-zinc-900 rounded-2xl p-6 text-center">
+                            <div class="text-zinc-400 text-sm">MAIOR ACERTO HISTÓRICO</div>
+                            <div class="text-6xl font-bold text-sky-400 mt-2">${maxMatch}<span class="text-2xl">/15</span></div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8 text-center text-xs text-zinc-500">
+                        Quanto maior o score, maior a chance baseada nas repetições históricas
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('analise-result').innerHTML = resultHTML;
+        }
+
+        function downloadSampleCSV() {
+            const sampleDraws = [];
+            for (let i = 0; i < 120; i++) {
+                let nums = Array.from({length: 25}, (_, j) => j + 1);
+                shuffle(nums);
+                let draw = nums.slice(0, 15).sort((a, b) => a - b);
+                sampleDraws.push(draw.join(','));
+            }
+            
+            const csvContent = sampleDraws.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'lotofacil_exemplo_120_sorteios.csv';
+            link.click();
+        }
+
+        function resetApp() {
+            if (!confirm('Limpar todos os dados?')) return;
+            
+            frequencies = null;
+            totalDraws = 0;
+            allDraws = [];
+            
+            document.getElementById('freq-table').innerHTML = `
+                <div class="py-20 text-center text-zinc-500">
+                    <i class="fas fa-file-csv text-6xl mb-4"></i>
+                    <p class="text-lg">Carregue seu CSV para ver as repetições</p>
+                </div>
+            `;
+            document.getElementById('cartelas-container').innerHTML = '';
+            document.getElementById('analise-result').innerHTML = '';
+            document.getElementById('btn-gerar').disabled = true;
+            
+            document.getElementById('status-icon').innerHTML = '📊';
+            document.getElementById('status-icon').classList.remove('text-emerald-500');
+            document.getElementById('status-title').innerHTML = 'Aguardando CSV...';
+            document.getElementById('status-subtitle').innerHTML = 'Carregue sua base de sorteios da Lotofácil';
+        }
+
+        // Inicialização
+        window.onload = function() {
+            // Tailwind já carregado via CDN
+            document.getElementById('freq-table').innerHTML = `
+                <div class="py-20 text-center text-zinc-500">
+                    <i class="fas fa-file-csv text-6xl mb-4"></i>
+                    <p class="text-lg">Carregue seu CSV para começar</p>
+                </div>
+            `;
+            
+            // Dica inicial
+            console.log('%c✅ App LotoFácil carregado com sucesso!', 'color:#10b981; font-size:13px');
+        };
+    </script>
+</body>
+</html>

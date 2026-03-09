@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LotoFácil Analyzer - 12 Cartelas + PDF</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .num-ball { width:42px; height:42px; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700; border-radius:9999px; box-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1); }
+        .cartela-card { transition: all 0.3s; }
+        .cartela-card:hover { transform: translateY(-8px); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1); }
+        .bar { height:12px; border-radius:9999px; transition:width 1s ease-out; }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100">
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <!-- HEADER -->
+        <div class="flex flex-col md:flex-row items-center justify-between mb-10">
+            <div>
+                <h1 class="text-4xl font-bold flex items-center gap-3">
+                    <span class="text-emerald-500">🎟️</span> LotoFácil Analyzer
+                </h1>
+                <p class="text-zinc-400 mt-1">Repetições • 12 Cartelas Otimizadas • PDF + Análise</p>
+            </div>
+            <div class="flex gap-3 mt-6 md:mt-0">
+                <button onclick="downloadSampleCSV()" class="px-6 py-3 bg-zinc-800 hover:bg-zinc-700 rounded-2xl flex items-center gap-2">
+                    <i class="fas fa-download"></i> Baixar CSV Exemplo
+                </button>
+                <label class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-2xl flex items-center gap-2 cursor-pointer">
+                    <i class="fas fa-upload"></i> Carregar CSV
+                    <input id="csv-upload" type="file" accept=".csv" class="hidden" onchange="handleFileUpload(event)">
+                </label>
+            </div>
+        </div>
+
+        <!-- STATUS (mesmo de antes) -->
+        <div id="status" class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 mb-8 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div id="status-icon" class="w-12 h-12 bg-zinc-800 rounded-2xl flex items-center justify-center text-3xl">📊</div>
+                <div>
+                    <div id="status-title" class="text-2xl font-semibold">Aguardando CSV...</div>
+                    <div id="status-subtitle" class="text-zinc-400">Carregue sua base de sorteios</div>
+                </div>
+            </div>
+            <button onclick="resetApp()" class="px-5 py-2.5 text-sm bg-zinc-800 hover:bg-red-900/30 hover:text-red-400 rounded-2xl flex items-center gap-2">
+                <i class="fas fa-trash"></i> Limpar
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- FREQUÊNCIA (igual) -->
+            <div class="lg:col-span-5 bg-zinc-900 rounded-3xl p-8 border border-zinc-800">
+                <h2 class="text-2xl font-semibold mb-6 flex items-center gap-3"><i class="fas fa-chart-bar text-emerald-500"></i> Repetições dos Números</h2>
+                <div id="freq-table" class="max-h-[520px] overflow-auto"></div>
+            </div>
+
+            <!-- GERADOR + PDF -->
+            <div class="lg:col-span-7 bg-zinc-900 rounded-3xl p-8 border border-zinc-800">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-semibold flex items-center gap-3">
+                        <i class="fas fa-ticket text-amber-500"></i> 12 Cartelas Otimizadas
+                    </h2>
+                    <div class="flex gap-3">
+                        <button onclick="gerarCartelasOtimizadas()" id="btn-gerar"
+                                class="px-8 py-4 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-black font-bold rounded-3xl flex items-center gap-3 shadow-lg disabled:opacity-50"
+                                disabled>
+                            <i class="fas fa-bolt"></i> GERAR AGORA
+                        </button>
+                        <button onclick="baixarPDF()" id="btn-pdf"
+                                class="px-6 py-4 bg-red-600 hover:bg-red-500 text-white font-bold rounded-3xl flex items-center gap-3 hidden">
+                            <i class="fas fa-file-pdf"></i> BAIXAR PDF
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="cartelas-container" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+            </div>
+
+            <!-- ANALISADOR (igual) -->
+            <div class="lg:col-span-12 bg-zinc-900 rounded-3xl p-8 border border-zinc-800">
+                <h2 class="text-2xl font-semibold mb-6 flex items-center gap-3"><i class="fas fa-search text-sky-500"></i> Analisar um Sorteio</h2>
+                <div class="flex flex-col md:flex-row gap-4">
+                    <textarea id="sorteio-input" rows="2" class="flex-1 bg-zinc-950 border border-zinc-700 rounded-3xl px-6 py-5 text-lg focus:outline-none focus:border-sky-500" placeholder="Cole os 15 números..."></textarea>
+                    <button onclick="analisarSorteio()" class="md:w-48 px-10 py-5 bg-sky-600 hover:bg-sky-500 rounded-3xl font-bold text-lg">ANALISAR</button>
+                </div>
+                <div id="analise-result" class="mt-8"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center text-zinc-500 text-xs py-8">100% offline • PDF pronto para imprimir • Boa sorte! 🍀</footer>
+
+    <script>
+        let frequencies = null, totalDraws = 0, allDraws = [], currentCartelas = [];
+
+        function shuffle(array) { /* mesmo código */ 
+            let i = array.length; while (i) { let j = Math.floor(Math.random() * i--); [array[i], array[j]] = [array[j], array[i]]; }
+        }
+        function pad(n) { return n < 10 ? '0' + n : n; }
+
+        // ... (todas as funções parseCSV, handleFileUpload, updateStatus, renderFrequencyTable, getRandomCombination são IGUAIS às anteriores)
+
+        function gerarCartelasOtimizadas() {
+            if (!frequencies) return alert("Carregue o CSV primeiro!");
+            const simulations = 20000;
+            const candidates = [];
+            const seen = new Set();
+
+            for (let i = 0; i < simulations; i++) {
+                const combo = getRandomCombination();
+                const key = combo.join(',');
+                if (seen.has(key)) continue;
+                seen.add(key);
+                const score = combo.reduce((s, n) => s + frequencies[n], 0);
+                candidates.push({ combo, score });
+                if (candidates.length >= 60) break;
+            }
+
+            candidates.sort((a, b) => b.score - a.score);
+            currentCartelas = candidates.slice(0, 12);
+            renderCartelas(currentCartelas);
+            document.getElementById('btn-pdf').classList.remove('hidden');
+        }
+
+        function renderCartelas(cartelas) {
+            let html = '';
+            const avg = Math.round(9 * totalDraws);
+            cartelas.forEach((item, i) => {
+                const numsHTML = item.combo.map(n => {
+                    const p = (frequencies[n] / totalDraws * 100);
+                    const bg = p > 65 ? 'bg-emerald-600' : p > 57 ? 'bg-sky-600' : 'bg-amber-600';
+                    return `<div class="num-ball ${bg} text-white">${pad(n)}</div>`;
+                }).join('');
+                html += `
+                    <div class="cartela-card bg-zinc-950 border border-zinc-800 rounded-3xl p-6">
+                        <div class="flex justify-between mb-5">
+                            <div><span class="text-emerald-500 font-mono text-sm">CARTELA ${i+1}</span>
+                            <div class="text-3xl font-bold mt-1">Score: <span class="text-emerald-400">${item.score}</span></div></div>
+                            <div class="text-right text-xs text-zinc-400">Média: ${avg}</div>
+                        </div>
+                        <div class="flex flex-wrap gap-3 justify-center">${numsHTML}</div>
+                    </div>`;
+            });
+            document.getElementById('cartelas-container').innerHTML = html;
+        }
+
+        // ====================== NOVA FUNÇÃO PDF ======================
+        function baixarPDF() {
+            if (!currentCartelas.length) return;
+
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const w = pdf.internal.pageSize.getWidth();
+            let y = 25;
+
+            // Cabeçalho
+            pdf.setFontSize(24);
+            pdf.setFont('helvetica', 'bold');
+            pdf.text('LotoFácil - 12 Cartelas Otimizadas', w/2, y, { align: 'center' });
+            y += 12;
+            pdf.setFontSize(11);
+            pdf.setFont('helvetica', 'normal');
+            pdf.text(`Base com ${totalDraws} sorteios • Gerado em ${new Date().toLocaleDateString('pt-BR')} • Score baseado em repetições`, w/2, y, { align: 'center' });
+            y += 20;
+
+            const margin = 12;
+            const cardW = (w - margin*2 - 8) / 2;
+            const cardH = 62;
+            let col = 0;
+
+            currentCartelas.forEach((item, idx) => {
+                if (y > 240) { pdf.addPage(); y = 25; }
+
+                const x = margin + col * (cardW + 8);
+
+                // Borda da cartela
+                pdf.setDrawColor(100, 200, 100);
+                pdf.setLineWidth(0.8);
+                pdf.rect(x, y, cardW, cardH, 'S');
+
+                // Número da cartela
+                pdf.setFontSize(11);
+                pdf.setTextColor(50, 180, 50);
+                pdf.text(`CARTELA ${idx+1}`, x + 8, y + 11);
+
+                // Score
+                pdf.setFontSize(15);
+                pdf.setTextColor(0, 120, 0);
+                pdf.text(`Score ${item.score}`, x + cardW - 38, y + 11);
+
+                // Bolinhas dos números
+                const nums = item.combo;
+                let nx = x + 10;
+                let ny = y + 22;
+                for (let i = 0; i < 15; i++) {
+                    pdf.setFillColor(16, 185, 129); // emerald
+                    pdf.circle(nx + 6, ny + 6, 6.5, 'F');
+
+                    pdf.setTextColor(255);
+                    pdf.setFontSize(8.5);
+                    pdf.text(nums[i].toString().padStart(2, '0'), nx + 6.5, ny + 8.5, { align: 'center' });
+
+                    nx += 14.5;
+                    if ((i + 1) % 5 === 0) {
+                        nx = x + 10;
+                        ny += 15;
+                    }
+                }
+
+                col++;
+                if (col === 2) {
+                    col = 0;
+                    y += cardH + 12;
+                }
+            });
+
+            // Rodapé
+            pdf.setFontSize(9);
+            pdf.setTextColor(120);
+            pdf.text('Gerado com LotoFácil Analyzer • 100% offline • Boa sorte nas apostas!', w/2, 285, { align: 'center' });
+
+            pdf.save(`12_Cartelas_LotoFácil_${new Date().toISOString().slice(0,10)}.pdf`);
+        }
+
+        // ====================== RESTO DO CÓDIGO (igual ao anterior) ======================
+        // parseCSV, handleFileUpload, renderFrequencyTable, analisarSorteio, downloadSampleCSV, resetApp, etc.
+        // (copie exatamente do código anterior que eu te enviei)
+
+        window.onload = function() {
+            document.getElementById('freq-table').innerHTML = `<div class="py-20 text-center text-zinc-500"><i class="fas fa-file-csv text-6xl mb-4"></i><p>Carregue seu CSV para começar</p></div>`;
+        };
+    </script>
+</body>
+</html>

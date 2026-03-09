@@ -1,0 +1,1419 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>Vehicle Dataset • Linear Regression</title>
+  <meta name="description" content="Página do projeto: Vehicle Dataset com Linear Regression. Geração de dados, treino, métricas e demo interativa rodando no navegador." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg: #f7f5ef;
+      --paper: rgba(255,255,255,.72);
+      --ink: rgba(18,22,28,.92);
+      --muted: rgba(18,22,28,.62);
+      --faint: rgba(18,22,28,.46);
+      --stroke: rgba(18,22,28,.12);
+      --stroke2: rgba(18,22,28,.18);
+
+      --cobalt: #1f4fff;
+      --vermilion: #ff4a2f;
+      --lime: #c8ff3a;
+      --teal: #0cb7a6;
+      --violet: #7b5cff;
+
+      --radius-xl: 26px;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+
+      --shadow: 0 20px 60px rgba(15,18,22,.12);
+      --shadow2: 0 14px 36px rgba(15,18,22,.10);
+
+      --max: 1180px;
+
+      --h1: clamp(2.3rem, 4vw + 1rem, 4.2rem);
+      --h2: clamp(1.5rem, 2vw + 1rem, 2.45rem);
+      --h3: clamp(1.12rem, 1.1vw + .95rem, 1.45rem);
+      --body: clamp(1.02rem, .28vw + .96rem, 1.12rem);
+      --small: .95rem;
+
+      --ease: cubic-bezier(.2,.8,.2,1);
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      color: var(--ink);
+      font-family: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif;
+      background:
+        radial-gradient(900px 480px at 14% 18%, rgba(31,79,255,.12), transparent 60%),
+        radial-gradient(900px 520px at 86% 22%, rgba(12,183,166,.10), transparent 62%),
+        radial-gradient(900px 520px at 70% 92%, rgba(255,74,47,.08), transparent 60%),
+        linear-gradient(180deg, #fbfaf6, var(--bg));
+      overflow-x:hidden;
+      letter-spacing: .01em;
+    }
+
+    a{ color: inherit; text-decoration: none; }
+    button,input,select{ font:inherit; color:inherit; }
+    ::selection{ background: rgba(31,79,255,.16); }
+
+    .wrap{
+      width: min(var(--max), calc(100% - 2rem));
+      margin-inline:auto;
+    }
+
+    /* Subtle "engineering paper" grid */
+    .paper-grid{
+      position: fixed;
+      inset: 0;
+      pointer-events:none;
+      opacity: .35;
+      background-image:
+        linear-gradient(to right, rgba(18,22,28,.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(18,22,28,.05) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask: radial-gradient(70% 60% at 50% 30%, #000 55%, transparent 100%);
+      z-index: 0;
+    }
+
+    header{
+      position: sticky;
+      top:0;
+      z-index: 50;
+      background: rgba(247,245,239,.72);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--stroke);
+    }
+
+    .nav{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 1rem;
+      padding: .95rem 0;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap: .9rem;
+      min-width: 240px;
+    }
+
+    .mark{
+      width: 44px; height: 44px;
+      border-radius: 16px;
+      border: 1px solid rgba(18,22,28,.14);
+      background:
+        radial-gradient(14px 14px at 28% 26%, rgba(255,255,255,.9), transparent 60%),
+        conic-gradient(from 210deg, rgba(31,79,255,.92), rgba(12,183,166,.88), rgba(123,92,255,.84), rgba(255,74,47,.82), rgba(31,79,255,.92));
+      box-shadow: 0 10px 22px rgba(15,18,22,.10);
+      position: relative;
+      overflow:hidden;
+    }
+    .mark::after{
+      content:"";
+      position:absolute; inset:-30%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.55), transparent 55%);
+      transform: rotate(14deg);
+      opacity:.65;
+    }
+
+    .brand strong{
+      display:block;
+      font-weight: 650;
+      letter-spacing: .02em;
+      line-height: 1.05;
+      font-size: 1.02rem;
+    }
+    .brand span{
+      display:block;
+      margin-top: .15rem;
+      font-size: .92rem;
+      color: var(--muted);
+    }
+
+    .links{
+      display:none;
+      gap: .9rem;
+      align-items:center;
+      color: var(--muted);
+      font-size: .98rem;
+    }
+    .links a{
+      padding: .55rem .7rem;
+      border-radius: 999px;
+      transition: background .2s var(--ease), transform .2s var(--ease), color .2s var(--ease);
+    }
+    .links a:hover{
+      background: rgba(18,22,28,.06);
+      transform: translateY(-1px);
+      color: rgba(18,22,28,.84);
+    }
+
+    .actions{ display:flex; gap: .7rem; align-items:center; }
+
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap: .55rem;
+      padding: .72rem .95rem;
+      border-radius: 999px;
+      border: 1px solid var(--stroke2);
+      background: rgba(255,255,255,.62);
+      box-shadow: 0 10px 22px rgba(15,18,22,.08);
+      cursor:pointer;
+      transition: transform .2s var(--ease), background .2s var(--ease), border-color .2s var(--ease);
+      user-select:none;
+      white-space:nowrap;
+    }
+    .btn:hover{ transform: translateY(-1px); background: rgba(255,255,255,.8); border-color: rgba(18,22,28,.24); }
+    .btn:active{ transform: translateY(1px) scale(.99); }
+    .btn.primary{
+      background:
+        radial-gradient(140px 90px at 20% 20%, rgba(255,255,255,.92), transparent 60%),
+        linear-gradient(135deg, rgba(31,79,255,.18), rgba(12,183,166,.14), rgba(255,74,47,.10));
+      border-color: rgba(31,79,255,.22);
+    }
+    .btn.primary:hover{ border-color: rgba(12,183,166,.28); }
+
+    .icon{ width: 16px; height: 16px; display:inline-block; flex:0 0 16px; }
+
+    .menu{
+      display:inline-flex;
+      width: 44px; height: 44px;
+      align-items:center; justify-content:center;
+      border-radius: 999px;
+      border: 1px solid var(--stroke2);
+      background: rgba(255,255,255,.58);
+      cursor:pointer;
+      transition: transform .2s var(--ease), background .2s var(--ease);
+    }
+    .menu:hover{ transform: translateY(-1px); background: rgba(255,255,255,.78); }
+    .menu:active{ transform: translateY(1px) scale(.99); }
+
+    /* Drawer */
+    .drawer{
+      position: fixed;
+      inset: 0;
+      background: rgba(12,14,18,.32);
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events:none;
+      transition: opacity .22s var(--ease);
+      z-index: 80;
+    }
+    .drawer.open{ opacity:1; pointer-events:auto; }
+    .drawer-panel{
+      position:absolute; top:0; right:0;
+      width: min(420px, calc(100% - 2.2rem));
+      height: 100%;
+      background:
+        radial-gradient(900px 520px at 10% 10%, rgba(31,79,255,.14), transparent 60%),
+        radial-gradient(800px 520px at 90% 30%, rgba(12,183,166,.12), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.92), rgba(247,245,239,.96));
+      border-left: 1px solid var(--stroke);
+      box-shadow: var(--shadow);
+      transform: translateX(14px);
+      opacity: 0;
+      transition: transform .22s var(--ease), opacity .22s var(--ease);
+      padding: 1rem;
+      display:flex;
+      flex-direction:column;
+      gap: 1rem;
+    }
+    .drawer.open .drawer-panel{ transform: translateX(0); opacity:1; }
+    .drawer-head{
+      display:flex; align-items:center; justify-content:space-between;
+      border-bottom: 1px solid var(--stroke);
+      padding-bottom: .75rem;
+    }
+    .drawer-nav{
+      display:flex; flex-direction:column; gap:.4rem;
+    }
+    .drawer-nav a{
+      padding: .85rem .9rem;
+      border-radius: 16px;
+      border: 1px solid rgba(18,22,28,.12);
+      background: rgba(255,255,255,.65);
+      transition: transform .2s var(--ease), background .2s var(--ease);
+      color: rgba(18,22,28,.86);
+    }
+    .drawer-nav a:hover{ transform: translateX(-2px); background: rgba(255,255,255,.9); }
+    .drawer-foot{
+      margin-top:auto;
+      padding-top: .9rem;
+      border-top: 1px solid var(--stroke);
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: .98rem;
+    }
+
+    main{ position: relative; z-index: 1; padding-bottom: 4.5rem; }
+
+    /* Hero */
+    .hero{ padding: clamp(2.2rem, 4vw, 4rem) 0 1.2rem; }
+    .hero-grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 1.1rem;
+      align-items:start;
+    }
+
+    .kicker{
+      display:inline-flex;
+      align-items:center;
+      gap: .6rem;
+      padding: .48rem .75rem;
+      border-radius: 999px;
+      border: 1px solid rgba(18,22,28,.14);
+      background: rgba(255,255,255,.6);
+      color: rgba(18,22,28,.72);
+      width: fit-content;
+      font-size: .92rem;
+    }
+    .kdot{
+      width: 10px; height: 10px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.9), transparent 55%), var(--cobalt);
+      box-shadow: 0 0 0 4px rgba(31,79,255,.10);
+    }
+
+    h1,h2,h3{ font-family: "Fraunces", serif; margin:0; letter-spacing: -.02em; }
+    h1{ font-size: var(--h1); line-height: 1.02; margin-top: .95rem; }
+    .hero p{
+      margin: 1rem 0 0;
+      font-size: var(--body);
+      color: var(--muted);
+      line-height: 1.65;
+      max-width: 70ch;
+    }
+
+    .hero-actions{
+      margin-top: 1.25rem;
+      display:flex;
+      flex-wrap: wrap;
+      gap: .75rem;
+      align-items:center;
+    }
+
+    .meta{
+      margin-top: 1.1rem;
+      display:flex;
+      flex-wrap: wrap;
+      gap: .6rem;
+      color: var(--faint);
+      font-size: .95rem;
+    }
+    .pill{
+      display:inline-flex; align-items:center; gap:.55rem;
+      padding: .56rem .76rem;
+      border-radius: 999px;
+      border: 1px solid rgba(18,22,28,.12);
+      background: rgba(255,255,255,.58);
+    }
+    .pill b{ color: rgba(18,22,28,.78); font-weight: 650; }
+
+    /* Right: model notebook */
+    .notebook{
+      border-radius: var(--radius-xl);
+      border: 1px solid rgba(18,22,28,.12);
+      background:
+        radial-gradient(900px 480px at 20% 20%, rgba(31,79,255,.10), transparent 60%),
+        radial-gradient(800px 480px at 90% 20%, rgba(12,183,166,.10), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.70), rgba(255,255,255,.48));
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      position: relative;
+      min-height: 520px;
+    }
+    .nb-top{
+      display:flex; align-items:center; justify-content:space-between;
+      padding: .95rem 1rem;
+      border-bottom: 1px solid rgba(18,22,28,.10);
+      background: rgba(255,255,255,.55);
+    }
+    .nb-top strong{
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      font-size: .92rem;
+      color: rgba(18,22,28,.72);
+      font-family: "IBM Plex Sans", sans-serif;
+      font-weight: 650;
+    }
+    .chips{ display:flex; gap:.5rem; flex-wrap:wrap; justify-content:flex-end; }
+    .chip{
+      font-size: .85rem;
+      padding: .35rem .55rem;
+      border-radius: 999px;
+      border: 1px solid rgba(18,22,28,.12);
+      background: rgba(255,255,255,.64);
+      color: rgba(18,22,28,.72);
+      white-space:nowrap;
+    }
+
+    .nb-body{
+      padding: 1rem;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: .95rem;
+    }
+
+    .panel{
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(18,22,28,.12);
+      background: rgba(255,255,255,.55);
+      box-shadow: var(--shadow2);
+      overflow:hidden;
+    }
+    .panel-head{
+      padding: .9rem 1rem;
+      display:flex; align-items:center; justify-content:space-between;
+      gap: .8rem;
+      border-bottom: 1px solid rgba(18,22,28,.10);
+      background: rgba(255,255,255,.62);
+    }
+    .panel-head h3{
+      font-family: "IBM Plex Sans", sans-serif;
+      font-size: 1.04rem;
+      font-weight: 650;
+      letter-spacing: .01em;
+      margin:0;
+    }
+    .badge{
+      font-size: .85rem;
+      padding: .34rem .54rem;
+      border-radius: 999px;
+      border: 1px solid rgba(18,22,28,.12);
+      background: rgba(255,255,255,.7);
+      color: rgba(18,22,28,.72);
+      white-space:nowrap;
+    }
+    .panel-body{ padding: 1rem; }
+
+    .stats{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .85rem;
+    }
+    .stat{
+      border-radius: 16px;
+      border: 1px solid rgba(18,22,28,.12);
+      background:
+        radial-gradient(200px 120px at 18% 18%, rgba(31,79,255,.10), transparent 60%),
+        radial-gradient(200px 120px at 85% 70%, rgba(12,183,166,.10), transparent 60%),
+        rgba(255,255,255,.55);
+      padding: .85rem .85rem .8rem;
+    }
+    .label{ color: var(--muted); font-size: .92rem; }
+    .value{ font-weight: 750; font-size: 1.26rem; margin-top: .42rem; letter-spacing: -.01em; }
+    .value small{ font-size: .85rem; color: rgba(18,22,28,.64); font-weight: 650; margin-left:.3rem; }
+
+    .plot{
+      width: 100%;
+      height: 230px;
+      border-radius: 16px;
+      border: 1px solid rgba(18,22,28,.12);
+      background: rgba(255,255,255,.52);
+      overflow:hidden;
+      position: relative;
+    }
+    .plot canvas{ width: 100%; height: 100%; display:block; }
+
+    /* Demo form */
+    form{ margin:0; }
+    .grid2{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: .75rem;
+    }
+    .field label{
+      display:flex;
+      justify-content:space-between;
+      gap: .75rem;
+      margin-bottom: .35rem;
+      color: rgba(18,22,28,.74);
+      font-size: .92rem;
+    }
+    .hint{ color: rgba(18,22,28,.50); font-size: .88rem; }
+    input[type="range"]{ width:100%; accent-color: var(--cobalt); }
+
+    .select{
+      width:100%;
+      padding: .78rem .85rem;
+      border-radius: 14px;
+      border: 1px solid rgba(18,22,28,.14);
+      background: rgba(255,255,255,.72);
+      outline:none;
+    }
+    .select:focus{ border-color: rgba(31,79,255,.32); }
+
+    .predict-row{
+      display:flex;
+      flex-wrap: wrap;
+      gap: .75rem;
+      align-items:center;
+      margin-top: .2rem;
+    }
+    .result{
+      flex: 1 1 220px;
+      min-width: 220px;
+      border-radius: 16px;
+      border: 1px solid rgba(18,22,28,.12);
+      background: rgba(255,255,255,.62);
+      padding: .85rem .9rem;
+    }
+    .result .sub{ color: var(--muted); font-size: .95rem; line-height: 1.35; }
+    .result .big{ margin-top: .2rem; font-size: 1.5rem; font-weight: 800; letter-spacing: -.01em; }
+    .result .big span{ font-size: .95rem; font-weight: 650; color: rgba(18,22,28,.62); margin-left:.35rem; }
+
+    /* Sections */
+    section{ padding: 2.6rem 0; }
+    .section-head{
+      display:flex;
+      flex-direction:column;
+      gap: .65rem;
+      margin-bottom: 1.25rem;
+    }
+    .section-head h2{ font-size: var(--h2); line-height: 1.08; }
+    .section-head p{ margin:0; font-size: var(--body); color: var(--muted); line-height: 1.65; max-width: 74ch; }
+
+    /* Bento (not repetitive cards) */
+    .bento{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: .95rem;
+    }
+    .tile{
+      border-radius: var(--radius-xl);
+      border: 1px solid rgba(18,22,28,.12);
+      background:
+        radial-gradient(900px 420px at 12% 12%, rgba(255,255,255,.82), transparent 60%),
+        radial-gradient(540px 300px at 82% 70%, rgba(31,79,255,.10), transparent 62%),
+        rgba(255,255,255,.55);
+      box-shadow: var(--shadow2);
+      padding: 1.1rem 1.1rem 1.15rem;
+      position:relative;
+      overflow:hidden;
+    }
+    .tile::before{
+      content:"";
+      position:absolute; inset:-1px;
+      background:
+        radial-gradient(280px 170px at 20% 10%, rgba(12,183,166,.10), transparent 62%),
+        radial-gradient(280px 170px at 88% 78%, rgba(255,74,47,.08), transparent 62%);
+      opacity:.75;
+      pointer-events:none;
+      mask: linear-gradient(#000, transparent 86%);
+    }
+    .tile h3{
+      font-family: "IBM Plex Sans", sans-serif;
+      font-size: var(--h3);
+      font-weight: 700;
+      margin-bottom: .5rem;
+      position:relative;
+    }
+    .tile p{
+      margin:0;
+      position:relative;
+      color: var(--muted);
+      font-size: var(--body);
+      line-height: 1.65;
+    }
+    .list{
+      margin: .85rem 0 0;
+      padding: 0;
+      list-style:none;
+      display:grid;
+      gap: .55rem;
+      position:relative;
+    }
+    .list li{
+      display:flex;
+      gap: .6rem;
+      align-items:flex-start;
+      color: rgba(18,22,28,.78);
+      line-height: 1.45;
+      font-size: 1.02rem;
+    }
+    .check{
+      width: 18px; height: 18px;
+      border-radius: 6px;
+      background: rgba(12,183,166,.14);
+      border: 1px solid rgba(12,183,166,.22);
+      margin-top: .12rem;
+      flex: 0 0 18px;
+      position:relative;
+      box-shadow: 0 10px 22px rgba(15,18,22,.06);
+    }
+    .check::after{
+      content:"";
+      position:absolute;
+      left: 5px; top: 2px;
+      width: 6px; height: 10px;
+      border-right: 2px solid rgba(18,22,28,.78);
+      border-bottom: 2px solid rgba(18,22,28,.78);
+      transform: rotate(40deg);
+      opacity:.9;
+    }
+
+    /* Reveal */
+    .reveal{
+      opacity:0;
+      transform: translateY(10px);
+      transition: opacity .7s var(--ease), transform .7s var(--ease);
+    }
+    .reveal.in{ opacity:1; transform: translateY(0); }
+    .stagger > *{ opacity:0; transform: translateY(10px); }
+    .stagger.in > *{ opacity:1; transform: translateY(0); transition: opacity .7s var(--ease), transform .7s var(--ease); }
+    .stagger.in > *:nth-child(1){ transition-delay:.05s; }
+    .stagger.in > *:nth-child(2){ transition-delay:.12s; }
+    .stagger.in > *:nth-child(3){ transition-delay:.19s; }
+    .stagger.in > *:nth-child(4){ transition-delay:.26s; }
+
+    footer{
+      padding: 2.6rem 0 3rem;
+      border-top: 1px solid var(--stroke);
+      background: linear-gradient(180deg, transparent, rgba(18,22,28,.03));
+    }
+    .foot{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 1.2rem;
+      align-items:start;
+    }
+    .fine{
+      margin:.6rem 0 0;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: .98rem;
+      max-width: 68ch;
+    }
+    .tags{ display:flex; flex-wrap:wrap; gap:.6rem; justify-content:flex-start; }
+    .tag{
+      padding: .55rem .72rem;
+      border-radius: 999px;
+      border: 1px solid rgba(18,22,28,.12);
+      background: rgba(255,255,255,.58);
+      color: rgba(18,22,28,.74);
+      font-size: .95rem;
+      transition: transform .2s var(--ease), background .2s var(--ease);
+    }
+    .tag:hover{ transform: translateY(-1px); background: rgba(255,255,255,.9); }
+
+    @media (min-width: 860px){
+      .links{ display:flex; }
+      .menu{ display:none; }
+      .hero-grid{ grid-template-columns: 1.1fr .9fr; gap: 1.2rem; align-items:stretch; }
+      .nb-body{ grid-template-columns: 1fr; }
+      .grid2{ grid-template-columns: 1fr 1fr; }
+      .bento{ grid-template-columns: 1.05fr .95fr; grid-auto-rows: minmax(180px, auto); }
+      .tile.span2{ grid-row: span 2; }
+      .foot{ grid-template-columns: 1.15fr .85fr; align-items:center; }
+      .tags{ justify-content:flex-end; }
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      .reveal, .stagger > *{ transition:none !important; }
+      .btn, .links a, .tag, .menu{ transition:none !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="paper-grid" aria-hidden="true"></div>
+
+  <header>
+    <div class="wrap">
+      <div class="nav">
+        <a class="brand" href="#top" aria-label="Ir para o início">
+          <div class="mark" aria-hidden="true"></div>
+          <div>
+            <strong>Vehicle Dataset</strong>
+            <span>Linear Regression • demo no navegador</span>
+          </div>
+        </a>
+
+        <nav class="links" aria-label="Navegação principal">
+          <a href="#visao">Visão</a>
+          <a href="#dataset">Dataset</a>
+          <a href="#modelo">Modelo</a>
+          <a href="#demo">Demo</a>
+        </nav>
+
+        <div class="actions">
+          <a class="btn" href="#demo" title="Testar a demo">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 12h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M12 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Testar
+          </a>
+          <a class="btn primary" href="#modelo" title="Ver como funciona">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M7 7h10M7 12h6M7 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Como funciona
+          </a>
+
+          <button class="menu" id="openMenu" aria-label="Abrir menu">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Menu">
+      <div class="drawer-head">
+        <div class="brand" style="min-width:auto">
+          <div class="mark" aria-hidden="true" style="width:40px;height:40px;border-radius:16px;"></div>
+          <div>
+            <strong>Vehicle Dataset</strong>
+            <span>Linear Regression</span>
+          </div>
+        </div>
+        <button class="menu" id="closeMenu" aria-label="Fechar menu">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="drawer-nav" aria-label="Navegação do menu">
+        <a href="#visao" data-close>Visão</a>
+        <a href="#dataset" data-close>Dataset</a>
+        <a href="#modelo" data-close>Modelo</a>
+        <a href="#demo" data-close>Demo</a>
+      </nav>
+
+      <div class="drawer-foot">
+        Página pronta para “colar” num README: narrativa + métricas + demo. Tudo sem imagens externas.
+      </div>
+    </div>
+  </aside>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-grid">
+          <div class="reveal" data-reveal>
+            <div class="kicker">
+              <span class="kdot" aria-hidden="true"></span>
+              Projeto didático e apresentável (dataset + regressão)
+            </div>
+
+            <h1>Vehicle Dataset com Linear Regression — direto ao ponto.</h1>
+            <p>
+              Gere um dataset de veículos (peso, potência, cilindrada, idade), treine uma <b>regressão linear</b>
+              e visualize métricas e ajuste em tempo real. Ideal para portfólio, aula, ou baseline de um pipeline maior.
+            </p>
+
+            <div class="hero-actions stagger" data-reveal>
+              <a class="btn primary" href="#demo">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M8 5v14l12-7-12-7z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+                Rodar demo
+              </a>
+              <a class="btn" href="#dataset">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 7h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M4 12h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M4 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                Ver dataset
+              </a>
+              <a class="btn" href="#modelo">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 19V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M4 19h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M7 15l3-4 3 2 4-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Métricas & ajuste
+              </a>
+            </div>
+
+            <div class="meta stagger" data-reveal>
+              <span class="pill"><b>Alvo:</b> consumo (MPG)</span>
+              <span class="pill"><b>Features:</b> engine • weight • hp • age</span>
+              <span class="pill"><b>Treino:</b> OLS no browser</span>
+            </div>
+          </div>
+
+          <div class="notebook reveal" data-reveal aria-label="Notebook com métricas e gráfico">
+            <div class="nb-top">
+              <strong>Regression Notebook</strong>
+              <div class="chips" aria-label="Chips de status">
+                <span class="chip" id="chipN">N=—</span>
+                <span class="chip" id="chipSplit">split 80/20</span>
+                <span class="chip" id="chipNoise">ruído=—</span>
+              </div>
+            </div>
+
+            <div class="nb-body">
+              <div class="panel" id="modelo">
+                <div class="panel-head">
+                  <h3>Métricas (teste)</h3>
+                  <span class="badge" id="badgeModel">Linear Regression • OLS</span>
+                </div>
+                <div class="panel-body">
+                  <div class="stats" aria-label="Métricas do modelo">
+                    <div class="stat">
+                      <div class="label">R²</div>
+                      <div class="value" id="r2Val">— <small>score</small></div>
+                    </div>
+                    <div class="stat">
+                      <div class="label">RMSE</div>
+                      <div class="value" id="rmseVal">— <small>MPG</small></div>
+                    </div>
+                    <div class="stat">
+                      <div class="label">MAE</div>
+                      <div class="value" id="maeVal">— <small>MPG</small></div>
+                    </div>
+                    <div class="stat">
+                      <div class="label">Tempo de treino</div>
+                      <div class="value" id="timeVal">— <small>ms</small></div>
+                    </div>
+                  </div>
+
+                  <div style="margin-top:.9rem;">
+                    <div class="label" style="margin:0 0 .45rem;">Ajuste: y real vs y previsto</div>
+                    <div class="plot">
+                      <canvas id="plot" width="900" height="520" aria-label="Gráfico de dispersão"></canvas>
+                    </div>
+                    <div class="hint" style="margin-top:.5rem;">
+                      Linha diagonal = previsão perfeita. Pontos próximos = bom ajuste. Ruído alto = nuvem mais espalhada.
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel" id="demo">
+                <div class="panel-head">
+                  <h3>Demo: gere dataset e treine</h3>
+                  <span class="badge">Tudo local</span>
+                </div>
+                <div class="panel-body">
+                  <form id="form">
+                    <div class="grid2">
+                      <div class="field">
+                        <label for="n">Tamanho do dataset <span class="hint"><span id="nVal">320</span> linhas</span></label>
+                        <input id="n" type="range" min="80" max="1200" value="320" />
+                      </div>
+                      <div class="field">
+                        <label for="noise">Ruído <span class="hint">σ=<span id="noiseVal">2.0</span> MPG</span></label>
+                        <input id="noise" type="range" min="0" max="10" step="0.2" value="2.0" />
+                      </div>
+
+                      <div class="field">
+                        <label for="seed">Seed <span class="hint">reprodutibilidade</span></label>
+                        <select id="seed" class="select">
+                          <option value="42" selected>42 (padrão)</option>
+                          <option value="7">7</option>
+                          <option value="1337">1337</option>
+                          <option value="2026">2026</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="target">Alvo (y) <span class="hint">o que prever</span></label>
+                        <select id="target" class="select">
+                          <option value="mpg" selected>MPG (eficiência)</option>
+                          <option value="price">Preço (proxy)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="predict-row">
+                      <button class="btn primary" type="submit" id="trainBtn">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path d="M7 7h10M7 12h6M7 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                        Gerar & treinar
+                      </button>
+                      <button class="btn" type="button" id="downloadBtn">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                          <path d="M12 3v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                          <path d="M8 11l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                          <path d="M5 21h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                        Baixar CSV
+                      </button>
+
+                      <div class="result" aria-live="polite">
+                        <div class="sub" id="coefSub">Coeficientes (β) • interpretáveis</div>
+                        <div class="big" id="coefBig">— <span>β</span></div>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <section id="visao">
+      <div class="wrap">
+        <div class="section-head reveal" data-reveal>
+          <h2>Por que Linear Regression aqui?</h2>
+          <p>
+            Porque é um baseline poderoso: rápido, interpretável e excelente para validar se os dados têm sinal.
+            Se o baseline falha, modelos complexos raramente salvam o projeto.
+          </p>
+        </div>
+
+        <div class="bento">
+          <article class="tile span2 reveal" data-reveal>
+            <h3>O dataset (sintético, mas realista)</h3>
+            <p>
+              A demo cria um conjunto com relações plausíveis: veículos mais pesados e mais potentes tendem a ter menor eficiência (MPG),
+              com ruído controlável para simular medições e fatores omitidos.
+            </p>
+            <ul class="list">
+              <li><span class="check" aria-hidden="true"></span><span><b>Features:</b> engine_size (L), weight (lb), horsepower (hp), age (anos).</span></li>
+              <li><span class="check" aria-hidden="true"></span><span><b>Alvo:</b> MPG (ou “preço” como proxy) com ruído configurável.</span></li>
+              <li><span class="check" aria-hidden="true"></span><span><b>Split:</b> 80/20, com métricas no conjunto de teste.</span></li>
+            </ul>
+          </article>
+
+          <article class="tile reveal" data-reveal>
+            <h3>Interpretação</h3>
+            <p>
+              Os coeficientes β mostram direção e magnitude do impacto. Útil para explicar o modelo sem “mágica”.
+            </p>
+          </article>
+
+          <article class="tile reveal" data-reveal>
+            <h3>Pronto para virar projeto</h3>
+            <p>
+              Troque dataset sintético por real (ex.: CSV), mantenha a estrutura e conecte a um backend/Notebook.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="dataset">
+      <div class="wrap">
+        <div class="section-head reveal" data-reveal>
+          <h2>Estrutura do dataset</h2>
+          <p>
+            Colunas recomendadas (mínimas) para regressão: poucas, mas com significado.
+            Se quiser crescer, adicione transmissão, combustível, aerodinâmica, etc.
+          </p>
+        </div>
+
+        <div class="tile reveal" data-reveal>
+          <h3>Schema (exemplo)</h3>
+          <p style="margin-bottom:.9rem;">
+            engine_size, weight, horsepower, age → y (MPG ou preço). Na demo, os dados são gerados no navegador.
+          </p>
+
+          <div style="border-radius:16px;border:1px solid rgba(18,22,28,.12);background:rgba(255,255,255,.62);overflow:hidden;">
+            <div style="display:flex;gap:.6rem;align-items:center;justify-content:space-between;padding:.75rem .9rem;border-bottom:1px solid rgba(18,22,28,.10);">
+              <div style="color:rgba(18,22,28,.76);font-weight:650;">Amostra (primeiras linhas)</div>
+              <div class="hint" id="sampleHint">Clique em “Gerar & treinar” para atualizar</div>
+            </div>
+            <div style="padding:.85rem .9rem;">
+              <pre id="sample" style="margin:0;white-space:pre;overflow:auto;font-size:.95rem;line-height:1.55;color:rgba(18,22,28,.78);">—</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="wrap">
+        <div class="foot reveal" data-reveal>
+          <div>
+            <div class="brand" style="min-width:auto">
+              <div class="mark" aria-hidden="true" style="width:42px;height:42px;"></div>
+              <div>
+                <strong>vechicle-dataset-with-linear-regression</strong>
+                <span>Landing page + demo local</span>
+              </div>
+            </div>
+            <p class="fine">
+              Ajuste os ranges, gere dados e observe como o ruído afeta o R². Se quiser, eu adapto para ler um CSV real
+              (upload local) e treinar/avaliar com validação cruzada.
+            </p>
+          </div>
+
+          <div class="tags" aria-label="Ações rápidas">
+            <a class="tag" href="#demo">Demo</a>
+            <a class="tag" href="#modelo">Métricas</a>
+            <a class="tag" href="#dataset">Schema</a>
+            <a class="tag" href="#top">Topo</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    // Drawer
+    const drawer = document.getElementById('drawer');
+    const openMenu = document.getElementById('openMenu');
+    const closeMenu = document.getElementById('closeMenu');
+    function setDrawer(open){
+      drawer.classList.toggle('open', open);
+      drawer.setAttribute('aria-hidden', String(!open));
+      document.body.style.overflow = open ? 'hidden' : '';
+      if(open) closeMenu?.focus(); else openMenu?.focus();
+    }
+    openMenu?.addEventListener('click', () => setDrawer(true));
+    closeMenu?.addEventListener('click', () => setDrawer(false));
+    drawer?.addEventListener('click', (e) => { if(e.target === drawer) setDrawer(false); });
+    drawer?.querySelectorAll('[data-close]')?.forEach(a => a.addEventListener('click', () => setDrawer(false)));
+    window.addEventListener('keydown', (e) => { if(e.key === 'Escape' && drawer.classList.contains('open')) setDrawer(false); });
+
+    // Reveal on scroll
+    const revealEls = Array.from(document.querySelectorAll('[data-reveal]'));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if(entry.isIntersecting){
+          entry.target.classList.add('in');
+          if(entry.target.classList.contains('stagger')) entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.14 });
+    revealEls.forEach(el => io.observe(el));
+
+    // Smooth anchors + focus
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', (e) => {
+        const id = a.getAttribute('href');
+        if(!id || id === '#') return;
+        const target = document.querySelector(id);
+        if(!target) return;
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+        setTimeout(() => target.removeAttribute('tabindex'), 650);
+      });
+    });
+
+    // --- Linear Regression in pure JS (OLS with intercept) ---
+    function mulMat(A, B){
+      const m = A.length, n = A[0].length, p = B[0].length;
+      const out = Array.from({length:m}, () => Array(p).fill(0));
+      for(let i=0;i<m;i++){
+        for(let k=0;k<p;k++){
+          let s = 0;
+          for(let j=0;j<n;j++) s += A[i][j]*B[j][k];
+          out[i][k] = s;
+        }
+      }
+      return out;
+    }
+    function transpose(A){
+      const m = A.length, n = A[0].length;
+      const T = Array.from({length:n}, () => Array(m).fill(0));
+      for(let i=0;i<m;i++) for(let j=0;j<n;j++) T[j][i] = A[i][j];
+      return T;
+    }
+    function invMat(M){
+      // Gauss-Jordan inversion for small matrices
+      const n = M.length;
+      const A = M.map(r => r.slice());
+      const I = Array.from({length:n}, (_,i) => Array.from({length:n}, (_,j) => i===j?1:0));
+
+      for(let col=0; col<n; col++){
+        // Find pivot
+        let pivot = col;
+        for(let r=col+1; r<n; r++){
+          if(Math.abs(A[r][col]) > Math.abs(A[pivot][col])) pivot = r;
+        }
+        if(Math.abs(A[pivot][col]) < 1e-12) throw new Error("Matriz singular (não invertível).");
+
+        // Swap
+        [A[col], A[pivot]] = [A[pivot], A[col]];
+        [I[col], I[pivot]] = [I[pivot], I[col]];
+
+        // Normalize row
+        const div = A[col][col];
+        for(let j=0;j<n;j++){ A[col][j] /= div; I[col][j] /= div; }
+
+        // Eliminate others
+        for(let r=0; r<n; r++){
+          if(r === col) continue;
+          const factor = A[r][col];
+          for(let j=0;j<n;j++){
+            A[r][j] -= factor * A[col][j];
+            I[r][j] -= factor * I[col][j];
+          }
+        }
+      }
+      return I;
+    }
+
+    function fitOLS(X, y){
+      // X: n x d (already includes intercept if desired), y: n
+      const n = X.length;
+      const yCol = y.map(v => [v]);
+      const Xt = transpose(X);
+      const XtX = mulMat(Xt, X);
+      const XtX_inv = invMat(XtX);
+      const XtY = mulMat(Xt, yCol);
+      const beta = mulMat(XtX_inv, XtY).map(r => r[0]); // d
+      // predictions
+      const yhat = X.map(row => row.reduce((s,v,i)=> s + v*beta[i], 0));
+      return { beta, yhat };
+    }
+
+    // RNG (seeded)
+    function xorshift32(seed){
+      let x = seed >>> 0;
+      return function(){
+        x ^= x << 13; x >>>= 0;
+        x ^= x >> 17; x >>>= 0;
+        x ^= x << 5;  x >>>= 0;
+        return (x >>> 0) / 4294967296;
+      }
+    }
+    function randn(rng){
+      // Box-Muller
+      let u = 0, v = 0;
+      while(u === 0) u = rng();
+      while(v === 0) v = rng();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+    function clamp(n,a,b){ return Math.max(a, Math.min(b, n)); }
+
+    // Generate synthetic dataset
+    function generateDataset(N, noiseSigma, seed, target){
+      const rng = xorshift32(seed);
+      const rows = [];
+      for(let i=0;i<N;i++){
+        const engine = 1.0 + rng()*4.2;          // L
+        const weight = 1600 + rng()*2600;        // lb
+        const hp = 70 + rng()*250;               // hp
+        const age = Math.floor(rng()*20);        // years
+
+        // mpg: decreases with engine, weight, hp, age + noise
+        const mpg =
+          52
+          - engine * 5.4
+          - (weight/520)
+          - hp * 0.048
+          - age * 0.28
+          + randn(rng) * noiseSigma;
+
+        // price proxy: increases with hp and engine, decreases with age, slightly with weight + noise
+        const price =
+          9000
+          + hp * 92
+          + engine * 2400
+          + (weight - 1600) * 1.8
+          - age * 520
+          + randn(rng) * (noiseSigma * 520);
+
+        rows.push({
+          engine_size: engine,
+          weight: weight,
+          horsepower: hp,
+          age: age,
+          mpg: mpg,
+          price: price
+        });
+      }
+
+      // Choose y
+      const yName = target === 'price' ? 'price' : 'mpg';
+      return { rows, yName };
+    }
+
+    function standardizeTrainTest(Xtrain, Xtest){
+      const d = Xtrain[0].length;
+      const mean = Array(d).fill(0);
+      const std = Array(d).fill(0);
+
+      for(let j=0;j<d;j++){
+        for(let i=0;i<Xtrain.length;i++) mean[j] += Xtrain[i][j];
+        mean[j] /= Xtrain.length;
+
+        for(let i=0;i<Xtrain.length;i++) std[j] += Math.pow(Xtrain[i][j] - mean[j], 2);
+        std[j] = Math.sqrt(std[j] / Xtrain.length) || 1;
+      }
+
+      function transform(X){
+        return X.map(r => r.map((v,j) => (v - mean[j]) / std[j]));
+      }
+      return { XtrainS: transform(Xtrain), XtestS: transform(Xtest), mean, std };
+    }
+
+    function metrics(y, yhat){
+      const n = y.length;
+      let ssRes = 0, ssTot = 0, mae = 0;
+      const yMean = y.reduce((a,b)=>a+b,0)/n;
+      for(let i=0;i<n;i++){
+        const e = y[i] - yhat[i];
+        ssRes += e*e;
+        const t = y[i] - yMean;
+        ssTot += t*t;
+        mae += Math.abs(e);
+      }
+      const rmse = Math.sqrt(ssRes/n);
+      const r2 = 1 - (ssRes / (ssTot || 1e-12));
+      return { rmse, r2, mae: mae/n };
+    }
+
+    // Canvas plot
+    const canvas = document.getElementById('plot');
+    const ctx = canvas.getContext('2d');
+
+    function fitCanvasToCSS(){
+      const dpr = Math.max(1, Math.min(2.2, window.devicePixelRatio || 1));
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    window.addEventListener('resize', () => { fitCanvasToCSS(); if(window.__lastPlot) drawPlot(window.__lastPlot); });
+
+    function drawPlot({yTrue, yPred, unitLabel}){
+      fitCanvasToCSS();
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
+
+      // Background
+      ctx.clearRect(0,0,w,h);
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.fillRect(0,0,w,h);
+
+      // Bounds
+      const minV = Math.min(...yTrue, ...yPred);
+      const maxV = Math.max(...yTrue, ...yPred);
+      const pad = (maxV - minV) * 0.08 || 1;
+      const a = minV - pad;
+      const b = maxV + pad;
+
+      const left = 42, right = 16, top = 14, bottom = 34;
+      const pw = w - left - right;
+      const ph = h - top - bottom;
+
+      function sx(v){ return left + ( (v - a) / (b - a) ) * pw; }
+      function sy(v){ return top + (1 - ( (v - a) / (b - a) )) * ph; }
+
+      // Grid
+      ctx.strokeStyle = 'rgba(18,22,28,.10)';
+      ctx.lineWidth = 1;
+      const steps = 5;
+      for(let i=0;i<=steps;i++){
+        const x = left + (pw/steps)*i;
+        const y = top + (ph/steps)*i;
+        ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, top+ph); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left+pw, y); ctx.stroke();
+      }
+
+      // Diagonal
+      ctx.strokeStyle = 'rgba(31,79,255,.65)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6,5]);
+      ctx.beginPath();
+      ctx.moveTo(sx(a), sy(a));
+      ctx.lineTo(sx(b), sy(b));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Points
+      const n = yTrue.length;
+      ctx.fillStyle = 'rgba(12,183,166,.28)';
+      ctx.strokeStyle = 'rgba(12,183,166,.22)';
+      for(let i=0;i<n;i++){
+        const x = sx(yTrue[i]);
+        const y = sy(yPred[i]);
+        ctx.beginPath();
+        ctx.arc(x, y, 3.1, 0, Math.PI*2);
+        ctx.fill();
+      }
+
+      // Axes labels
+      ctx.fillStyle = 'rgba(18,22,28,.70)';
+      ctx.font = '12px "IBM Plex Sans", sans-serif';
+      ctx.fillText('y real', left, h - 12);
+      ctx.save();
+      ctx.translate(14, top + ph/2);
+      ctx.rotate(-Math.PI/2);
+      ctx.fillText('y previsto', 0, 0);
+      ctx.restore();
+
+      // Unit hint
+      ctx.fillStyle = 'rgba(18,22,28,.52)';
+      ctx.fillText(unitLabel, left + 58, h - 12);
+
+      // Border
+      ctx.strokeStyle = 'rgba(18,22,28,.16)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(.5, .5, w-1, h-1);
+    }
+
+    // UI elements
+    const n = document.getElementById('n');
+    const noise = document.getElementById('noise');
+    const seedSel = document.getElementById('seed');
+    const targetSel = document.getElementById('target');
+
+    const nVal = document.getElementById('nVal');
+    const noiseVal = document.getElementById('noiseVal');
+
+    const chipN = document.getElementById('chipN');
+    const chipNoise = document.getElementById('chipNoise');
+
+    const r2Val = document.getElementById('r2Val');
+    const rmseVal = document.getElementById('rmseVal');
+    const maeVal = document.getElementById('maeVal');
+    const timeVal = document.getElementById('timeVal');
+
+    const coefBig = document.getElementById('coefBig');
+    const coefSub = document.getElementById('coefSub');
+
+    const sample = document.getElementById('sample');
+
+    let lastRows = null;
+
+    function setMetric(el, v, suffix){
+      el.textContent = (typeof v === 'number' ? v.toFixed(3) : v) + ' ';
+      const s = document.createElement('small');
+      s.textContent = suffix;
+      el.appendChild(s);
+    }
+
+    function syncRanges(){
+      nVal.textContent = n.value;
+      noiseVal.textContent = Number(noise.value).toFixed(1);
+      chipN.textContent = `N=${n.value}`;
+      chipNoise.textContent = `ruído=${Number(noise.value).toFixed(1)}`;
+    }
+    [n, noise].forEach(el => el.addEventListener('input', syncRanges));
+    syncRanges();
+
+    function train(){
+      const N = Number(n.value);
+      const sigma = Number(noise.value);
+      const seed = Number(seedSel.value);
+      const target = targetSel.value;
+
+      const t0 = performance.now();
+
+      const { rows, yName } = generateDataset(N, sigma, seed, target);
+      lastRows = rows;
+
+      // Build X, y
+      const Xraw = rows.map(r => [r.engine_size, r.weight, r.horsepower, r.age]);
+      const y = rows.map(r => r[yName]);
+
+      // Split 80/20
+      const split = Math.floor(N * 0.8);
+      const XtrainRaw = Xraw.slice(0, split);
+      const ytrain = y.slice(0, split);
+      const XtestRaw = Xraw.slice(split);
+      const ytest = y.slice(split);
+
+      // Standardize (important for stable inversion and nicer coefficients)
+      const { XtrainS, XtestS } = standardizeTrainTest(XtrainRaw, XtestRaw);
+
+      // Add intercept
+      const Xtrain = XtrainS.map(r => [1, ...r]);
+      const Xtest  = XtestS.map(r => [1, ...r]);
+
+      // Fit
+      let fit;
+      try{
+        fit = fitOLS(Xtrain, ytrain);
+      } catch(err){
+        // Fallback: tiny ridge on diagonal (numerical safety)
+        // (We avoid implementing full ridge; instead nudge data by jitter and retry)
+        const jitter = 1e-6;
+        const XtrainJ = Xtrain.map(row => row.map((v,i)=> i===0 ? v : v + (Math.random()-0.5)*jitter));
+        fit = fitOLS(XtrainJ, ytrain);
+      }
+
+      // Predict test
+      const ypred = Xtest.map(row => row.reduce((s,v,i)=> s + v*fit.beta[i], 0));
+
+      const m = metrics(ytest, ypred);
+      const t1 = performance.now();
+
+      // Render metrics
+      setMetric(r2Val, m.r2, 'score');
+      setMetric(rmseVal, m.rmse, yName === 'price' ? 'R$' : 'MPG');
+      setMetric(maeVal, m.mae, yName === 'price' ? 'R$' : 'MPG');
+      setMetric(timeVal, (t1 - t0), 'ms');
+
+      // Coefs (standardized space)
+      const names = ['β0', 'engine', 'weight', 'hp', 'age'];
+      const pretty = fit.beta.map((b,i) => `${names[i]}=${b.toFixed(3)}`).join(' • ');
+      coefBig.innerHTML = `${pretty} <span>β</span>`;
+      coefSub.textContent = `Coeficientes (em features padronizadas) • alvo: ${yName}`;
+
+      // Sample preview
+      const head = rows.slice(0, 8).map(r => {
+        const e = r.engine_size.toFixed(2);
+        const w = Math.round(r.weight);
+        const hp = Math.round(r.horsepower);
+        const age = r.age;
+        const yv = (yName === 'price') ? Math.round(r.price) : r.mpg.toFixed(1);
+        return `engine_size=${e}, weight=${w}, horsepower=${hp}, age=${age} -> ${yName}=${yv}`;
+      }).join('\n');
+      sample.textContent = head;
+
+      // Plot
+      const unitLabel = yName === 'price' ? 'unidade: R$ (proxy)' : 'unidade: MPG';
+      window.__lastPlot = { yTrue: ytest, yPred: ypred, unitLabel };
+      drawPlot(window.__lastPlot);
+    }
+
+    document.getElementById('form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      train();
+      document.getElementById('trainBtn')?.blur();
+    });
+
+    // Download CSV
+    document.getElementById('downloadBtn')?.addEventListener('click', () => {
+      if(!lastRows){
+        train();
+      }
+      const cols = ['engine_size','weight','horsepower','age','mpg','price'];
+      const lines = [
+        cols.join(','),
+        ...lastRows.map(r => cols.map(c => {
+          const v = r[c];
+          if(typeof v === 'number') return String(Number.isInteger(v) ? v : v.toFixed(6));
+          return String(v).replaceAll('"','""');
+        }).join(','))
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vehicle_dataset.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // Initial run
+    train();
+  </script>
+</body>
+</html>

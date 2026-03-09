@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FlameBurger • Gestão PRO + iFood</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .title-font { font-family: 'Poppins', sans-serif; }
+    .modal { animation: modalPop 0.3s ease-out forwards; }
+    @keyframes modalPop { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+  </style>
+</head>
+<body class="bg-zinc-950 text-white">
+
+  <!-- LOGIN -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center">
+    <div class="bg-zinc-900 p-12 rounded-3xl w-full max-w-md">
+      <h1 class="text-6xl font-bold text-center text-red-500">FLAME</h1>
+      <p class="text-center text-orange-400 mb-10">BURGER + iFOOD</p>
+      <input id="username" type="text" placeholder="Usuário" class="w-full bg-zinc-800 p-5 rounded-3xl mb-4">
+      <input id="password" type="password" placeholder="Senha" class="w-full bg-zinc-800 p-5 rounded-3xl mb-6">
+      <button onclick="login()" class="w-full bg-red-600 py-5 rounded-3xl font-bold text-xl">ENTRAR</button>
+    </div>
+  </div>
+
+  <!-- APP PRINCIPAL -->
+  <div id="main-app" class="hidden flex h-screen overflow-hidden">
+    <!-- SIDEBAR -->
+    <div class="w-72 bg-black border-r border-red-900 flex flex-col">
+      <div class="p-6 border-b border-red-900 flex items-center gap-3">
+        <div class="text-5xl">🔥</div>
+        <div>
+          <h1 class="title-font text-4xl font-bold text-red-500">FLAME</h1>
+          <p class="text-orange-400 text-sm">BURGER • iFOOD</p>
+        </div>
+      </div>
+      <nav class="flex-1 p-4 space-y-1">
+        <button onclick="showSection('dashboard')" class="nav-btn w-full flex items-center gap-3 px-5 py-4 rounded-3xl hover:bg-zinc-900">Dashboard</button>
+        <button onclick="showSection('orders')" class="nav-btn w-full flex items-center gap-3 px-5 py-4 rounded-3xl hover:bg-zinc-900">Pedidos Locais</button>
+        <button onclick="showSection('kitchen')" class="nav-btn w-full flex items-center gap-3 px-5 py-4 rounded-3xl hover:bg-zinc-900">Cozinha</button>
+        <button onclick="showSection('ifood')" class="nav-btn w-full flex items-center gap-3 px-5 py-4 rounded-3xl hover:bg-zinc-900 bg-red-950">iFood</button>
+      </nav>
+    </div>
+
+    <!-- CONTEÚDO -->
+    <div class="flex-1 overflow-auto p-8">
+
+      <!-- DASHBOARD DE VENDAS -->
+      <div id="dashboard-section">
+        <h2 class="text-4xl font-bold mb-8">Dashboard de Vendas</h2>
+        <div class="grid grid-cols-4 gap-6">
+          <div class="bg-zinc-900 p-6 rounded-3xl">
+            <p class="text-orange-400">Total Hoje</p>
+            <p id="total-sales" class="text-5xl font-bold">R$ 0</p>
+          </div>
+          <div class="bg-zinc-900 p-6 rounded-3xl">
+            <p class="text-emerald-400">iFood Hoje</p>
+            <p id="ifood-sales" class="text-5xl font-bold">R$ 0</p>
+          </div>
+          <div class="bg-zinc-900 p-6 rounded-3xl">
+            <p class="text-orange-400">% iFood</p>
+            <p id="ifood-percent" class="text-5xl font-bold">0%</p>
+          </div>
+          <div class="bg-zinc-900 p-6 rounded-3xl">
+            <p class="text-emerald-400">Pedidos iFood</p>
+            <p id="ifood-count" class="text-5xl font-bold">0</p>
+          </div>
+        </div>
+        <div class="mt-8 bg-zinc-900 p-8 rounded-3xl">
+          <canvas id="salesChart" height="120"></canvas>
+        </div>
+      </div>
+
+      <!-- iFOOD SECTION -->
+      <div id="ifood-section" class="hidden">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-4xl font-bold">📱 Pedidos iFood</h2>
+          <button onclick="syncIFood()" class="bg-red-600 px-8 py-3 rounded-3xl font-medium flex items-center gap-2">
+            <i class="fa-solid fa-sync"></i> Sincronizar com iFood
+          </button>
+        </div>
+        <div class="bg-zinc-900 rounded-3xl overflow-hidden">
+          <table class="w-full">
+            <thead class="bg-zinc-800">
+              <tr>
+                <th class="py-5 px-8 text-left">Pedido iFood</th>
+                <th class="py-5 px-8 text-left">Cliente</th>
+                <th class="py-5 px-8 text-left">Itens</th>
+                <th class="py-5 px-8 text-right">Valor</th>
+                <th class="py-5 px-8 text-center">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="ifood-table" class="divide-y divide-zinc-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== DADOS SIMULADOS ====================
+    let ifoodOrders = [];
+    let totalSales = 4850;
+    let ifoodSalesToday = 1240;
+
+    // ==================== LOGIN ====================
+    function login() {
+      const user = document.getElementById('username').value;
+      if (user) {
+        localStorage.setItem('logged', 'true');
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('main-app').classList.remove('hidden');
+        showSection('dashboard');
+        initDashboard();
+      }
+    }
+
+    // ==================== NAVEGAÇÃO ====================
+    function showSection(section) {
+      document.querySelectorAll('#main-app > div > div').forEach(d => d.classList.add('hidden'));
+      document.getElementById(section + '-section').classList.remove('hidden');
+      if (section === 'dashboard') initDashboard();
+      if (section === 'ifood') renderIFoodOrders();
+    }
+
+    // ==================== DASHBOARD ====================
+    function initDashboard() {
+      document.getElementById('total-sales').textContent = 'R$ ' + totalSales.toLocaleString('pt-BR');
+      document.getElementById('ifood-sales').textContent = 'R$ ' + ifoodSalesToday.toLocaleString('pt-BR');
+      document.getElementById('ifood-percent').textContent = Math.round((ifoodSalesToday / totalSales) * 100) + '%';
+      document.getElementById('ifood-count').textContent = ifoodOrders.length;
+
+      // Gráfico comparativo
+      const ctx = document.getElementById('salesChart');
+      if (window.salesChartInstance) window.salesChartInstance.destroy();
+      window.salesChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+          datasets: [
+            { label: 'Loja Física', data: [820, 950, 780, 1100, 1350, 1680, 1420], backgroundColor: '#f97316' },
+            { label: 'iFood', data: [340, 420, 310, 580, 720, 890, 620], backgroundColor: '#ef4444' }
+          ]
+        },
+        options: { scales: { y: { beginAtZero: true } } }
+      });
+    }
+
+    // ==================== iFOOD ====================
+    function renderIFoodOrders() {
+      const tbody = document.getElementById('ifood-table');
+      tbody.innerHTML = '';
+      ifoodOrders.forEach((order, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-6 px-8 font-mono">#${order.id}</td>
+          <td class="py-6 px-8">${order.customer}</td>
+          <td class="py-6 px-8">${order.items}</td>
+          <td class="py-6 px-8 text-right font-bold">R$ ${order.total}</td>
+          <td class="py-6 px-8 text-center">
+            <button onclick="acceptIFoodOrder(${index})" class="bg-emerald-600 px-6 py-2 rounded-3xl text-sm font-medium">Aceitar</button>
+            <button onclick="rejectIFoodOrder(${index})" class="bg-red-600 px-6 py-2 rounded-3xl text-sm font-medium ml-2">Rejeitar</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function acceptIFoodOrder(index) {
+      const order = ifoodOrders[index];
+      alert(`✅ Pedido iFood #${order.id} aceito e enviado para cozinha!`);
+      // Move para pedidos locais (simulação)
+      ifoodOrders.splice(index, 1);
+      renderIFoodOrders();
+      totalSales += order.total;
+      ifoodSalesToday += order.total;
+      initDashboard();
+    }
+
+    function rejectIFoodOrder(index) {
+      if (confirm('Rejeitar pedido iFood?')) {
+        ifoodOrders.splice(index, 1);
+        renderIFoodOrders();
+      }
+    }
+
+    // Simula novos pedidos iFood a cada 15 segundos
+    function simulateIFoodOrders() {
+      setInterval(() => {
+        if (Math.random() > 0.7) {
+          const newOrder = {
+            id: 'IF' + Math.floor(100000 + Math.random() * 900000),
+            customer: ['João Silva', 'Maria Oliveira', 'Pedro Santos'][Math.floor(Math.random()*3)],
+            items: '2 Cheese Bacon + Batata + Coca',
+            total: (45 + Math.random() * 60).toFixed(2)
+          };
+          ifoodOrders.unshift(newOrder);
+          renderIFoodOrders();
+          if (!document.getElementById('ifood-section').classList.contains('hidden')) {
+            // notificação sonora opcional
+            new Audio('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3').play().catch(()=>{});
+          }
+        }
+      }, 15000);
+    }
+
+    function syncIFood() {
+      alert('🔄 Sincronizando com iFood...\nMenu atualizado e 3 novos pedidos carregados!');
+      // Simula novos pedidos
+      ifoodOrders.push({
+        id: 'IF987654',
+        customer: 'Ana Costa',
+        items: '1 Veggie Supreme + Milkshake',
+        total: '58.90'
+      });
+      renderIFoodOrders();
+    }
+
+    // ==================== INICIALIZAÇÃO ====================
+    function init() {
+      if (localStorage.getItem('logged') === 'true') {
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('main-app').classList.remove('hidden');
+        showSection('dashboard');
+      }
+      simulateIFoodOrders();
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>

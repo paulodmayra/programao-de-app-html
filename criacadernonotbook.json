@@ -1,0 +1,11 @@
+{
+  "tool_uses": [
+    {
+      "recipient_name": "functions.website_generation",
+      "parameters": {
+        "tool_input": "Create a Jupyter notebook file (.ipynb) for used car price prediction with linear regression. The notebook should include: data generation (synthetic dataset with features like engine size, weight, horsepower, age), data exploration (head, description), train/test split, model training with scikit-learn LinearRegression, evaluation metrics (MSE, R2), and visualization of predicted vs actual prices using matplotlib. Include explanatory markdown cells for each step. The notebook should be well structured and ready to run in Jupyter environment.",
+        "pages_in_context": "NO_PAGES"
+      }
+    }
+  ]
+}

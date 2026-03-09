@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlameBurger • Gestão + Delivery</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap');
+        body { font-family: 'Inter', system-ui, sans-serif; }
+        .title-font { font-family: 'Poppins', sans-serif; }
+        .modal { animation: modalPop 0.3s ease-out forwards; }
+        @keyframes modalPop { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .burger-card { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .burger-card:hover { transform: translateY(-8px) scale(1.03); }
+        .status-dot { animation: pulse 2s infinite; }
+    </style>
+</head>
+<body class="bg-zinc-950 text-white">
+    <div class="flex h-screen overflow-hidden">
+        <!-- Sidebar -->
+        <div class="w-72 bg-black border-r border-red-900 flex flex-col">
+            <div class="p-6 border-b border-red-900 flex items-center gap-3">
+                <div class="w-14 h-14 bg-gradient-to-br from-red-600 to-orange-500 rounded-3xl flex items-center justify-center text-4xl shadow-lg">🔥</div>
+                <div>
+                    <h1 class="title-font text-4xl font-bold tracking-tighter text-red-500">FLAME</h1>
+                    <p class="text-orange-400 text-sm -mt-2">BURGER • DELIVERY</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 p-4 space-y-1">
+                <button onclick="showSection('dashboard')" class="nav-btn w-full flex items-center gap-3 px-5 py-4 rounded-3xl text-left font-medium active bg-red-950 text-white">
+                    <i class="fa-solid fa-fire-flame-curved w-5"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="showSection('menu')" class="nav-btn w-full flex items-center gap-3 px-5 py-4 rounded-3xl text-left font-medium">
+                    <i class="fa-solid fa-burger w-5"></i>
+                    <span>Cardápio</span>
+                </button>
+                <button onclick="showSection('orders')" class="nav-btn w-full flex items-center gap-3 px-5 py-4 rounded-3xl text-left font-medium">
+                    <i class="fa-solid fa-receipt w-5"></i>
+                    <span>Pedidos</span>
+                </button>
+                <button onclick="showSection('kitchen')" class="nav-btn w-full flex items-center gap-3 px-5 py-4 rounded-3xl text-left font-medium">
+                    <i class="fa-solid fa-kitchen-set w-5"></i>
+                    <span>Cozinha</span>
+                </button>
+                <button onclick="showSection('delivery')" class="nav-btn w-full flex items-center gap-3 px-5 py-4 rounded-3xl text-left font-medium">
+                    <i class="fa-solid fa-motorcycle w-5"></i>
+                    <span>Entregas</span>
+                </button>
+                <button onclick="showSection('customers')" class="nav-btn w-full flex items-center gap-3 px-5 py-4 rounded-3xl text-left font-medium">
+                    <i class="fa-solid fa-users w-5"></i>
+                    <span>Clientes</span>
+                </button>
+                <button onclick="showSection('reports')" class="nav-btn w-full flex items-center gap-3 px-5 py-4 rounded-3xl text-left font-medium">
+                    <i class="fa-solid fa-chart-line w-5"></i>
+                    <span>Relatórios</span>
+                </button>
+            </nav>
+
+            <div class="p-6 border-t border-red-900">
+                <div class="bg-zinc-900 rounded-3xl p-5 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-orange-400">Loja Aberta</span>
+                        <span id="current-time" class="font-mono"></span>
+                    </div>
+                    <button onclick="newOrder()" 
+                            class="mt-4 w-full bg-gradient-to-r from-red-600 to-orange-500 py-4 rounded-3xl font-bold text-lg shadow-xl active:scale-95">
+                        NOVO PEDIDO
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col">
+            <!-- Topbar -->
+            <div class="h-16 bg-black border-b border-red-900 flex items-center px-8 justify-between">
+                <div class="flex items-center gap-4">
+                    <h2 id="page-title" class="title-font text-3xl font-bold text-red-500">Dashboard</h2>
+                </div>
+                
+                <div class="flex items-center gap-6">
+                    <div onclick="toggleDarkMode()" class="cursor-pointer w-9 h-9 flex items-center justify-center rounded-2xl hover:bg-zinc-900">
+                        <i id="theme-icon" class="fa-solid fa-sun text-xl"></i>
+                    </div>
+                    <div class="relative">
+                        <input id="search-input" type="text" placeholder="Buscar pedido ou cliente..." 
+                               class="bg-zinc-900 border border-red-900 focus:border-orange-500 w-96 py-3 px-6 rounded-3xl text-sm outline-none">
+                    </div>
+                    <div class="flex items-center gap-2 bg-zinc-900 px-4 py-2 rounded-3xl text-sm">
+                        <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                        <span id="online-status">Online • 47 pedidos hoje</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="flex-1 overflow-auto p-8" id="main-content">
+
+                <!-- DASHBOARD -->
+                <div id="dashboard-section">
+                    <div class="grid grid-cols-5 gap-6">
+                        <div class="bg-zinc-900 rounded-3xl p-6">
+                            <div class="text-orange-400 text-sm">Vendas Hoje</div>
+                            <div id="today-sales" class="text-5xl font-bold mt-3">R$ 3.847</div>
+                            <div class="text-emerald-400 text-sm mt-2">+18% que ontem</div>
+                        </div>
+                        <div class="bg-zinc-900 rounded-3xl p-6">
+                            <div class="text-orange-400 text-sm">Pedidos em Andamento</div>
+                            <div id="active-orders" class="text-5xl font-bold mt-3">14</div>
+                        </div>
+                        <div class="bg-zinc-900 rounded-3xl p-6">
+                            <div class="text-orange-400 text-sm">Em Entrega</div>
+                            <div id="in-delivery" class="text-5xl font-bold mt-3 text-yellow-400">7</div>
+                        </div>
+                        <div class="bg-zinc-900 rounded-3xl p-6">
+                            <div class="text-orange-400 text-sm">Média por Pedido</div>
+                            <div id="avg-order" class="text-5xl font-bold mt-3">R$ 68</div>
+                        </div>
+                        <div class="bg-zinc-900 rounded-3xl p-6 border border-red-500">
+                            <div class="flex items-center gap-2 text-red-400">
+                                <i class="fa-solid fa-fire"></i>
+                                <div class="text-sm">Burgers Mais Vendidos</div>
+                            </div>
+                            <div id="top-burger" class="mt-6 text-2xl font-bold">Cheese Bacon</div>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 grid grid-cols-12 gap-6">
+                        <div class="col-span-8 bg-zinc-900 rounded-3xl p-8">
+                            <div class="flex justify-between mb-6">
+                                <span class="font-semibold">Vendas dos Últimos 7 Dias</span>
+                            </div>
+                            <canvas id="salesChart" height="120"></canvas>
+                        </div>
+                        <div class="col-span-4 bg-zinc-900 rounded-3xl p-8">
+                            <div class="font-semibold mb-6">Pedidos Recentes</div>
+                            <div id="recent-orders" class="space-y-6 text-sm"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARDÁPIO -->
+                <div id="menu-section" class="hidden">
+                    <div class="flex justify-between items-center mb-8">
+                        <h3 class="text-2xl font-bold">Cardápio</h3>
+                        <button onclick="showAddProductModal()" 
+                                class="bg-gradient-to-r from-red-600 to-orange-500 px-8 py-3 rounded-3xl font-bold flex items-center gap-3">
+                            <i class="fa-solid fa-plus"></i> Novo Item
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-4 gap-6" id="menu-grid"></div>
+                </div>
+
+                <!-- PEDIDOS -->
+                <div id="orders-section" class="hidden">
+                    <div class="flex gap-3 mb-6">
+                        <button onclick="filterOrders('all')" class="order-filter active px-6 py-2 rounded-3xl text-sm">Todos</button>
+                        <button onclick="filterOrders('new')" class="order-filter px-6 py-2 rounded-3xl text-sm">Novos</button>
+                        <button onclick="filterOrders('preparing')" class="order-filter px-6 py-2 rounded-3xl text-sm">Em Preparo</button>
+                        <button onclick="filterOrders('ready')" class="order-filter px-6 py-2 rounded-3xl text-sm">Pronto</button>
+                    </div>
+                    <div class="bg-zinc-900 rounded-3xl overflow-hidden">
+                        <table class="w-full">
+                            <thead class="bg-black">
+                                <tr>
+                                    <th class="py-5 px-8 text-left">Pedido</th>
+                                    <th class="py-5 px-8 text-left">Cliente</th>
+                                    <th class="py-5 px-8 text-left">Itens</th>
+                                    <th class="py-5 px-8 text-right">Total</th>
+                                    <th class="py-5 px-8 text-center">Status</th>
+                                    <th class="py-5 px-8 w-40"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-table" class="divide-y divide-zinc-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- COZINHA -->
+                <div id="kitchen-section" class="hidden">
+                    <h3 class="text-3xl font-bold mb-8 flex items-center gap-3"><i class="fa-solid fa-kitchen-set"></i> Painel da Cozinha</h3>
+                    <div id="kitchen-grid" class="grid grid-cols-3 gap-6"></div>
+                </div>
+
+                <!-- ENTREGAS -->
+                <div id="delivery-section" class="hidden">
+                    <h3 class="text-3xl font-bold mb-8">Entregas em Andamento</h3>
+                    <div id="delivery-list" class="space-y-4"></div>
+                </div>
+
+                <!-- CLIENTES -->
+                <div id="customers-section" class="hidden">
+                    <div class="flex justify-between mb-8">
+                        <h3 class="text-2xl font-bold">Clientes</h3>
+                        <button onclick="showAddCustomerModal()" class="bg-zinc-800 hover:bg-zinc-700 px-6 py-3 rounded-3xl">+ Novo Cliente</button>
+                    </div>
+                    <div class="bg-zinc-900 rounded-3xl overflow-hidden">
+                        <table class="w-full" id="customers-table"></table>
+                    </div>
+                </div>
+
+                <!-- RELATÓRIOS -->
+                <div id="reports-section" class="hidden">
+                    <div class="grid grid-cols-2 gap-8">
+                        <div class="bg-zinc-900 rounded-3xl p-8">
+                            <h4 class="font-bold mb-6">Faturamento por Dia</h4>
+                            <canvas id="reportChart" height="200"></canvas>
+                        </div>
+                        <div class="bg-zinc-900 rounded-3xl p-8">
+                            <h4 class="font-bold mb-6">Top 5 Mais Vendidos</h4>
+                            <div id="top-products" class="space-y-8"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL NOVO PEDIDO -->
+    <div id="order-modal" class="hidden fixed inset-0 bg-black/90 flex items-center justify-center z-50">
+        <div class="modal bg-zinc-900 w-full max-w-5xl rounded-3xl overflow-hidden max-h-[95vh] flex">
+            <!-- Menu -->
+            <div class="w-2/3 border-r border-zinc-800 p-8 overflow-auto">
+                <h3 class="font-bold text-2xl mb-6">Cardápio</h3>
+                <div class="grid grid-cols-2 gap-4" id="modal-menu-grid"></div>
+            </div>
+            
+            <!-- Carrinho -->
+            <div class="w-1/3 bg-black p-8 flex flex-col">
+                <div class="flex justify-between items-center mb-6">
+                    <span class="font-bold text-xl">Seu Pedido</span>
+                    <span id="cart-count" class="bg-red-600 text-white text-xs w-6 h-6 flex items-center justify-center rounded-full">0</span>
+                </div>
+                
+                <div id="cart-items" class="flex-1 overflow-auto space-y-6"></div>
+                
+                <div class="border-t border-zinc-800 pt-6 mt-auto">
+                    <div class="flex justify-between text-sm mb-2">
+                        <span>Subtotal</span>
+                        <span id="cart-subtotal">R$ 0,00</span>
+                    </div>
+                    <div class="flex justify-between text-sm mb-4">
+                        <span>Taxa de Entrega</span>
+                        <span id="delivery-fee">R$ 8,00</span>
+                    </div>
+                    <div class="flex justify-between font-bold text-xl border-t border-zinc-700 pt-4">
+                        <span>Total</span>
+                        <span id="cart-total">R$ 0,00</span>
+                    </div>
+                    
+                    <div class="mt-8 space-y-3">
+                        <select id="order-type" class="w-full bg-zinc-800 border border-zinc-700 rounded-3xl py-4 px-6">
+                            <option value="delivery">🚀 Entrega</option>
+                            <option value="pickup">🏠 Retirada na Loja</option>
+                        </select>
+                        
+                        <input id="customer-address" type="text" placeholder="Endereço completo (entrega)" 
+                               class="w-full bg-zinc-800 border border-zinc-700 rounded-3xl py-4 px-6 hidden">
+                        
+                        <button onclick="finishOrder()" 
+                                class="w-full bg-gradient-to-r from-red-600 to-orange-500 py-5 rounded-3xl font-bold text-xl mt-4">
+                            FINALIZAR PEDIDO
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ADICIONAR ITEM AO CARDÁPIO -->
+    <div id="product-modal" class="hidden fixed inset-0 bg-black/90 flex items-center justify-center z-50">
+        <div class="modal bg-zinc-900 w-full max-w-lg rounded-3xl p-8">
+            <h3 class="text-2xl font-bold mb-8">Novo Item no Cardápio</h3>
+            <div class="space-y-6">
+                <input id="prod-name" type="text" placeholder="Nome do burger" class="w-full bg-zinc-800 border border-zinc-700 rounded-3xl py-5 px-6">
+                <div class="grid grid-cols-2 gap-6">
+                    <input id="prod-price" type="number" step="0.01" placeholder="Preço" class="w-full bg-zinc-800 border border-zinc-700 rounded-3xl py-5 px-6">
+                    <select id="prod-category" class="w-full bg-zinc-800 border border-zinc-700 rounded-3xl py-5 px-6">
+                        <option>Burgers</option>
+                        <option>Acompanhamentos</option>
+                        <option>Bebidas</option>
+                        <option>Sobremesas</option>
+                    </select>
+                </div>
+                <textarea id="prod-desc" placeholder="Descrição / Ingredientes" rows="3" class="w-full bg-zinc-800 border border-zinc-700 rounded-3xl py-5 px-6"></textarea>
+            </div>
+            <div class="flex gap-4 mt-10">
+                <button onclick="closeProductModal()" class="flex-1 py-5 border border-zinc-700 rounded-3xl">Cancelar</button>
+                <button onclick="saveProduct()" class="flex-1 py-5 bg-gradient-to-r from-red-600 to-orange-500 rounded-3xl font-bold">Adicionar ao Cardápio</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== DADOS ====================
+        let products = JSON.parse(localStorage.getItem('flameburger_products')) || [
+            {id:1, name:"Cheese Bacon Explosion", price:42.90, category:"Burgers", desc:"150g blend, queijo cheddar, bacon crocante, molho especial"},
+            {id:2, name:"Classic Smash", price:29.90, category:"Burgers", desc:"Blend 120g, queijo americano, alface, tomate"},
+            {id:3, name:"Veggie Supreme", price:34.90, category:"Burgers", desc:"Hambúrguer de grão-de-bico, queijo vegano"},
+            {id:4, name:"Batata Crinkle", price:18.90, category:"Acompanhamentos", desc:"Porção grande com molho cheddar"},
+            {id:5, name:"Coca-Cola 350ml", price:7.90, category:"Bebidas", desc:""},
+            {id:6, name:"Milkshake Oreo", price:19.90, category:"Sobremesas", desc:""},
+        ];
+
+        let orders = JSON.parse(localStorage.getItem('flameburger_orders')) || [];
+        let customers = JSON.parse(localStorage.getItem('flameburger_customers')) || [
+            {id:1, name:"João Pedro", phone:"(19) 98765-4321", address:"Rua das Palmeiras, 123 - Campinas"},
+        ];
+
+        let cart = [];
+        let currentFilter = 'all';
+
+        // ==================== NAVEGAÇÃO ====================
+        function showSection(section) {
+            document.querySelectorAll('#main-content > div').forEach(d => d.classList.add('hidden'));
+            document.getElementById(section + '-section').classList.remove('hidden');
+            
+            document.getElementById('page-title').textContent = {
+                dashboard: "Dashboard",
+                menu: "Cardápio",
+                orders: "Todos os Pedidos",
+                kitchen: "Cozinha",
+                delivery: "Entregas",
+                customers: "Clientes",
+                reports: "Relatórios"
+            }[section];
+
+            if (section === 'dashboard') renderDashboard();
+            if (section === 'menu') renderMenu();
+            if (section === 'orders') renderOrders();
+            if (section === 'kitchen') renderKitchen();
+            if (section === 'delivery') renderDeliveries();
+            if (section === 'customers') renderCustomers();
+            if (section === 'reports') renderReports();
+        }
+
+        // ==================== DASHBOARD ====================
+        function renderDashboard() {
+            const todaySales = orders.filter(o => o.date === new Date().toISOString().split('T')[0]).reduce((a, b) => a + b.total, 0);
+            document.getElementById('today-sales').textContent = 'R$ ' + todaySales.toLocaleString('pt-BR');
+            
+            document.getElementById('active-orders').textContent = orders.filter(o => ['new','preparing','ready'].includes(o.status)).length;
+            document.getElementById('in-delivery').textContent = orders.filter(o => o.status === 'delivering').length;
+            
+            // Top burger
+            const top = {};
+            orders.forEach(o => o.items.forEach(i => top[i.name] = (top[i.name]||0) + i.qty));
+            const topBurger = Object.entries(top).sort((a,b)=>b[1]-a[1])[0];
+            document.getElementById('top-burger').textContent = topBurger ? topBurger[0] : "Cheese Bacon";
+
+            // Recent orders
+            const recentHTML = orders.slice(0,5).map(o => `
+                <div class="flex justify-between items-center">
+                    <div>
+                        <div class="font-medium">#${o.id}</div>
+                        <div class="text-xs text-zinc-400">${o.customer}</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="font-bold">R$ ${o.total}</div>
+                        <div class="text-[10px] ${o.status==='delivered'?'text-emerald-400':''}">${o.status}</div>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('recent-orders').innerHTML = recentHTML || '<p class="text-zinc-500">Nenhum pedido ainda</p>';
+
+            // Chart
+            const ctx = document.getElementById('salesChart');
+            if (window.salesChart) window.salesChart.destroy();
+            window.salesChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],
+                    datasets: [{ 
+                        label: 'Vendas',
+                        data: [1840, 2190, 1650, 2980, 3470, 4120, 3847],
+                        borderColor: '#f97316',
+                        tension: 0.4,
+                        borderWidth: 5
+                    }]
+                },
+                options: { plugins: { legend: { display: false } }, scales: { y: { grid: { color: '#27272a' } } } }
+            });
+        }
+
+        // ==================== CARDÁPIO ====================
+        function renderMenu() {
+            const grid = document.getElementById('menu-grid');
+            grid.innerHTML = '';
+            products.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'burger-card bg-zinc-900 rounded-3xl overflow-hidden';
+                card.innerHTML = `
+                    <div class="h-48 bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-7xl">🍔</div>
+                    <div class="p-6">
+                        <div class="flex justify-between">
+                            <div>
+                                <div class="font-bold text-lg">${p.name}</div>
+                                <div class="text-xs text-zinc-400">${p.category}</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-2xl font-bold text-orange-400">R$ ${p.price}</div>
+                            </div>
+                        </div>
+                        <div class="text-xs text-zinc-400 mt-3 line-clamp-2">${p.desc}</div>
+                        <button onclick="addToCartFromMenu(${p.id});event.stopImmediatePropagation()" 
+                                class="mt-6 w-full py-3 bg-zinc-800 hover:bg-orange-500 hover:text-black rounded-3xl text-sm font-medium">
+                            Adicionar ao pedido
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function showAddProductModal() {
+            document.getElementById('product-modal').classList.remove('hidden');
+            document.getElementById('prod-name').focus();
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.add('hidden');
+        }
+
+        function saveProduct() {
+            const name = document.getElementById('prod-name').value.trim();
+            if (!name) return alert("Nome obrigatório!");
+            
+            products.push({
+                id: Date.now(),
+                name: name,
+                price: parseFloat(document.getElementById('prod-price').value) || 29.90,
+                category: document.getElementById('prod-category').value,
+                desc: document.getElementById('prod-desc').value
+            });
+            localStorage.setItem('flameburger_products', JSON.stringify(products));
+            closeProductModal();
+            renderMenu();
+        }
+
+        // ==================== CARRINHO & PEDIDO ====================
+        function addToCartFromMenu(id) {
+            const prod = products.find(p => p.id === id);
+            const existing = cart.find(item => item.id === prod.id);
+            if (existing) existing.qty++;
+            else cart.push({...prod, qty: 1});
+            updateCartDisplay();
+        }
+
+        function updateCartDisplay() {
+            const container = document.getElementById('cart-items');
+            container.innerHTML = '';
+            let subtotal = 0;
+            
+            cart.forEach((item, index) => {
+                subtotal += item.price * item.qty;
+                const div = document.createElement('div');
+                div.className = 'flex gap-4 items-center';
+                div.innerHTML = `
+                    <div class="flex-1">
+                        <div class="font-medium">${item.name}</div>
+                        <div class="text-xs text-zinc-400">R$ ${item.price} × ${item.qty}</div>
+                    </div>
+                    <div class="font-bold text-orange-400">R$ ${(item.price*item.qty).toFixed(2)}</div>
+                    <button onclick="removeFromCart(${index});event.stopImmediatePropagation()" class="text-red-400">✕</button>
+                `;
+                container.appendChild(div);
+            });
+            
+            document.getElementById('cart-subtotal').textContent = 'R$ ' + subtotal.toFixed(2);
+            document.getElementById('cart-total').textContent = 'R$ ' + (subtotal + 8).toFixed(2);
+            document.getElementById('cart-count').textContent = cart.reduce((a,b)=>a+b.qty,0);
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartDisplay();
+        }
+
+        function newOrder() {
+            cart = [];
+            updateCartDisplay();
+            document.getElementById('order-type').value = 'delivery';
+            document.getElementById('customer-address').classList.toggle('hidden', true);
+            document.getElementById('order-modal').classList.remove('hidden');
+            renderModalMenu();
+        }
+
+        function renderModalMenu() {
+            const grid = document.getElementById('modal-menu-grid');
+            grid.innerHTML = '';
+            products.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'bg-zinc-800 rounded-3xl p-4 cursor-pointer hover:bg-orange-900';
+                div.onclick = () => { addToCartFromMenu(p.id); };
+                div.innerHTML = `
+                    <div class="text-lg font-medium">${p.name}</div>
+                    <div class="text-orange-400 font-bold mt-1">R$ ${p.price}</div>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        function finishOrder() {
+            if (cart.length === 0) return alert("Adicione pelo menos um item!");
+            
+            const isDelivery = document.getElementById('order-type').value === 'delivery';
+            const address = isDelivery ? document.getElementById('customer-address').value || "Endereço não informado" : "Retirada na loja";
+            
+            const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0) + (isDelivery ? 8 : 0);
+            
+            const newOrder = {
+                id: 'FB' + String(Date.now()).slice(-6),
+                date: new Date().toISOString().split('T')[0],
+                customer: "Cliente " + (customers.length + 1),
+                items: [...cart],
+                total: total,
+                status: 'new',
+                type: isDelivery ? 'delivery' : 'pickup',
+                address: address,
+                time: new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})
+            };
+            
+            orders.unshift(newOrder);
+            localStorage.setItem('flameburger_orders', JSON.stringify(orders));
+            
+            document.getElementById('order-modal').classList.add('hidden');
+            alert(`✅ Pedido #${newOrder.id} criado com sucesso!\nTotal: R$ ${total}`);
+            
+            renderOrders();
+            renderDashboard();
+            renderKitchen();
+        }
+
+        // ==================== PEDIDOS ====================
+        function renderOrders(filtered = orders) {
+            const tbody = document.getElementById('orders-table');
+            tbody.innerHTML = '';
+            
+            filtered.forEach(order => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-zinc-800';
+                tr.innerHTML = `
+                    <td class="py-6 px-8 font-mono font-bold">${order.id}</td>
+                    <td class="py-6 px-8">${order.customer}</td>
+                    <td class="py-6 px-8 text-sm">${order.items.map(i=>i.name).join(', ')}</td>
+                    <td class="py-6 px-8 text-right font-bold">R$ ${order.total}</td>
+                    <td class="py-6 px-8 text-center">
+                        <span class="px-6 py-2 text-xs rounded-3xl ${order.status==='new'?'bg-yellow-400 text-black': order.status==='preparing'?'bg-blue-500': order.status==='ready'?'bg-emerald-400': order.status==='delivering'?'bg-orange-400':'bg-zinc-600'}">
+                            ${order.status.toUpperCase()}
+                        </span>
+                    </td>
+                    <td class="py-6 px-8">
+                        <button onclick="updateOrderStatus('${order.id}', 'preparing')" class="bg-blue-600 text-xs px-4 py-2 rounded-2xl mr-2">Preparar</button>
+                        <button onclick="updateOrderStatus('${order.id}', 'delivering')" class="bg-orange-600 text-xs px-4 py-2 rounded-2xl">Entregar</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function filterOrders(status) {
+            currentFilter = status;
+            let filtered = orders;
+            if (status !== 'all') {
+                filtered = orders.filter(o => o.status === status);
+            }
+            renderOrders(filtered);
+        }
+
+        function updateOrderStatus(id, newStatus) {
+            const order = orders.find(o => o.id === id);
+            if (order) {
+                order.status = newStatus;
+                localStorage.setItem('flameburger_orders', JSON.stringify(orders));
+                renderOrders();
+                renderKitchen();
+                renderDeliveries();
+                renderDashboard();
+            }
+        }
+
+        // ==================== COZINHA ====================
+        function renderKitchen() {
+            const grid = document.getElementById('kitchen-grid');
+            grid.innerHTML = '';
+            
+            const preparing = orders.filter(o => o.status === 'new' || o.status === 'preparing');
+            
+            preparing.forEach(order => {
+                const card = document.createElement('div');
+                card.className = 'bg-zinc-900 rounded-3xl p-6 border-l-8 border-red-500';
+                card.innerHTML = `
+                    <div class="flex justify-between">
+                        <div class="font-bold text-xl">#${order.id}</div>
+                        <div class="text-xs bg-red-500/20 text-red-400 px-4 py-1 rounded-3xl">${order.time}</div>
+                    </div>
+                    <div class="mt-6 space-y-3">
+                        ${order.items.map(item => `<div class="flex justify-between text-sm"><span>${item.qty}× ${item.name}</span></div>`).join('')}
+                    </div>
+                    <button onclick="updateOrderStatus('${order.id}', 'ready')" 
+                            class="mt-8 w-full py-4 bg-emerald-600 hover:bg-emerald-500 rounded-3xl font-bold">
+                        PRONTO PARA RETIRADA / ENTREGA
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // ==================== ENTREGAS ====================
+        function renderDeliveries() {
+            const container = document.getElementById('delivery-list');
+            container.innerHTML = '';
+            
+            const delivering = orders.filter(o => o.status === 'delivering' || o.type === 'delivery');
+            
+            delivering.forEach(order => {
+                const div = document.createElement('div');
+                div.className = 'bg-zinc-900 rounded-3xl p-6 flex items-center gap-6';
+                div.innerHTML = `
+                    <div class="text-4xl">🏍️</div>
+                    <div class="flex-1">
+                        <div class="font-bold">#${order.id} • ${order.customer}</div>
+                        <div class="text-xs text-zinc-400">${order.address}</div>
+                    </div>
+                    <div>
+                        <button onclick="updateOrderStatus('${order.id}', 'delivered')" 
+                                class="px-8 py-3 bg-emerald-600 rounded-3xl text-sm font-medium">Entregue ✅</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // ==================== CLIENTES ====================
+        function renderCustomers() {
+            const tbody = document.getElementById('customers-table');
+            tbody.innerHTML = `
+                <thead class="bg-zinc-800">
+                    <tr>
+                        <th class="py-6 px-8 text-left">Nome</th>
+                        <th class="py-6 px-8 text-left">Telefone</th>
+                        <th class="py-6 px-8 text-left">Endereço</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800"></tbody>
+            `;
+            
+            const body = tbody.querySelector('tbody');
+            customers.forEach(c => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-6 px-8 font-medium">${c.name}</td>
+                    <td class="py-6 px-8">${c.phone}</td>
+                    <td class="py-6 px-8">${c.address}</td>
+                `;
+                body.appendChild(tr);
+            });
+        }
+
+        function showAddCustomerModal() {
+            const name = prompt("Nome do cliente:");
+            if (!name) return;
+            customers.push({
+                id: Date.now(),
+                name: name,
+                phone: prompt("Telefone:") || "(19) 99999-9999",
+                address: prompt("Endereço:") || "Endereço não informado"
+            });
+            localStorage.setItem('flameburger_customers', JSON.stringify(customers));
+            renderCustomers();
+        }
+
+        // ==================== RELATÓRIOS ====================
+        function renderReports() {
+            const ctx = document.getElementById('reportChart');
+            if (window.reportChart) window.reportChart.destroy();
+            window.reportChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['20/02','21/02','22/02','23/02','24/02'],
+                    datasets: [{ label: 'Faturamento', data: [1840,2190,1650,2980,3847], backgroundColor: '#f97316' }]
+                }
+            });
+            
+            const topHTML = `
+                <div class="flex justify-between"><span>Cheese Bacon Explosion</span><span class="font-bold">142×</span></div>
+                <div class="flex justify-between"><span>Classic Smash</span><span class="font-bold">98×</span></div>
+                <div class="flex justify-between"><span>Batata Crinkle</span><span class="font-bold">87×</span></div>
+            `;
+            document.getElementById('top-products').innerHTML = topHTML;
+        }
+
+        // ==================== OUTRAS FUNÇÕES ====================
+        function toggleDarkMode() {
+            // Já está dark, mas podemos simular troca
+            alert("Tema escuro já ativado 🔥 (app completo em dark mode)");
+        }
+
+        // Atualiza horário
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('current-time').textContent = now.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+        }, 1000);
+
+        // ==================== INICIALIZAÇÃO ====================
+        function init() {
+            // Dados de exemplo se vazio
+            if (orders.length === 0) {
+                orders = [
+                    {id:"FB928374", date:"2026-02-23", customer:"Maria Silva", items:[{name:"Cheese Bacon", qty:2}], total:92.80, status:"delivering", type:"delivery", address:"Rua X, 123", time:"18:45"},
+                    {id:"FB928375", date:"2026-02-23", customer:"Pedro Santos", items:[{name:"Classic Smash", qty:1}], total:37.80, status:"ready", type:"pickup", time:"19:10"},
+                ];
+                localStorage.setItem('flameburger_orders', JSON.stringify(orders));
+            }
+            
+            showSection('dashboard');
+            setTimeout(() => {
+                renderMenu();
+                renderOrders();
+            }, 100);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

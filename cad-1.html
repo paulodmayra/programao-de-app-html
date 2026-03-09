@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciamento de Escritório Contábil v3.1</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .menu-card:hover { transform: translateY(-6px); }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen" data-theme="dark">
+    <div class="max-w-6xl mx-auto p-6">
+
+        <!-- HEADER -->
+        <div class="flex justify-between items-center mb-8 border-b border-zinc-700 pb-4">
+            <div class="flex items-center gap-4">
+                <i class="fas fa-building text-4xl text-emerald-500"></i>
+                <div>
+                    <h1 class="text-3xl font-bold">Gerenciamento de Escritório Contábil</h1>
+                    <p class="text-sm text-emerald-400">VERSÃO 3.1 - PAROSI INFORMÁTICA</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <p>Data: <span id="dataAtual" class="font-mono"></span></p>
+                <p class="text-xs text-zinc-500">Mês em uso: <span id="mesAtual" class="font-bold"></span></p>
+            </div>
+        </div>
+
+        <!-- TELA DE SENHA -->
+        <div id="telaSenha" class="fixed inset-0 bg-black/90 flex items-center justify-center z-50">
+            <div class="bg-zinc-900 p-10 rounded-3xl w-96 text-center">
+                <h2 class="text-2xl font-bold mb-6">Digite a Senha</h2>
+                <input id="senhaInput" type="password" maxlength="3" 
+                       class="w-full text-center text-4xl bg-zinc-800 border border-zinc-700 rounded-2xl py-6 focus:outline-none focus:border-emerald-500"
+                       placeholder="***">
+                <button onclick="verificarSenha()" 
+                        class="mt-8 w-full bg-emerald-600 hover:bg-emerald-500 py-4 rounded-2xl font-bold">ENTRAR</button>
+            </div>
+        </div>
+
+        <!-- MENU PRINCIPAL -->
+        <div id="menuPrincipal" class="grid grid-cols-2 md:grid-cols-3 gap-6 hidden">
+            <div onclick="abrirSubmenu(1)" class="menu-card bg-zinc-900 p-8 rounded-3xl cursor-pointer text-center">
+                <i class="fas fa-users text-5xl text-emerald-500 mb-4"></i>
+                <h3 class="font-bold text-xl">1 - CLIENTES</h3>
+            </div>
+            <div onclick="abrirSubmenu(2)" class="menu-card bg-zinc-900 p-8 rounded-3xl cursor-pointer text-center">
+                <i class="fas fa-calendar text-5xl text-amber-500 mb-4"></i>
+                <h3 class="font-bold text-xl">2 - EVENTOS</h3>
+            </div>
+            <div onclick="abrirSubmenu(3)" class="menu-card bg-zinc-900 p-8 rounded-3xl cursor-pointer text-center">
+                <i class="fas fa-receipt text-5xl text-sky-500 mb-4"></i>
+                <h3 class="font-bold text-xl">3 - LANÇAMENTOS</h3>
+            </div>
+            <div onclick="abrirSubmenu(4)" class="menu-card bg-zinc-900 p-8 rounded-3xl cursor-pointer text-center">
+                <i class="fas fa-file-alt text-5xl text-purple-500 mb-4"></i>
+                <h3 class="font-bold text-xl">4 - RELATÓRIOS</h3>
+            </div>
+            <div onclick="abrirSubmenu(5)" class="menu-card bg-zinc-900 p-8 rounded-3xl cursor-pointer text-center">
+                <i class="fas fa-tools text-5xl text-red-500 mb-4"></i>
+                <h3 class="font-bold text-xl">5 - UTILITÁRIOS</h3>
+            </div>
+            <div onclick="sairSistema()" class="menu-card bg-zinc-900 p-8 rounded-3xl cursor-pointer text-center border border-red-500/30">
+                <i class="fas fa-power-off text-5xl text-red-500 mb-4"></i>
+                <h3 class="font-bold text-xl text-red-400">FIM DO SISTEMA</h3>
+            </div>
+        </div>
+
+        <!-- ÁREA DE CONTEÚDO -->
+        <div id="conteudo" class="hidden bg-zinc-900 rounded-3xl p-8 mt-8 min-h-[500px]">
+            <div class="flex justify-between items-center mb-6">
+                <h2 id="tituloConteudo" class="text-2xl font-bold"></h2>
+                <button onclick="voltarMenu()" class="text-emerald-400 hover:text-emerald-300 flex items-center gap-2">
+                    <i class="fas fa-arrow-left"></i> Voltar
+                </button>
+            </div>
+            <div id="corpoConteudo"></div>
+        </div>
+
+        <!-- RODAPÉ -->
+        <div class="text-center text-xs text-zinc-500 mt-12">
+            PAROSI - INFORMÁTICA • R. Dos Corais, 46 • Americana - SP<br>
+            Fone/Fax (019) 462-4159 • © 2025 - Todos os direitos reservados
+        </div>
+    </div>
+
+    <script>
+        // ==================== DADOS ====================
+        let clientes = JSON.parse(localStorage.getItem('clientes')) || [];
+        let eventos = JSON.parse(localStorage.getItem('eventos')) || [];
+        let recibos = JSON.parse(localStorage.getItem('recibos')) || [];
+        let mesAtual = "JANEIRO";
+
+        // ==================== SENHA ====================
+        function verificarSenha() {
+            const senha = document.getElementById('senhaInput').value.toUpperCase();
+            if (senha === "TEO") {
+                document.getElementById('telaSenha').style.display = 'none';
+                document.getElementById('menuPrincipal').classList.remove('hidden');
+                document.getElementById('dataAtual').textContent = new Date().toLocaleDateString('pt-BR');
+                document.getElementById('mesAtual').textContent = mesAtual;
+            } else {
+                alert("SENHA INCORRETA - ACESSO NEGADO");
+            }
+        }
+
+        function sairSistema() {
+            if (confirm("Deseja realmente sair do sistema?")) {
+                location.reload();
+            }
+        }
+
+        // ==================== MENUS ====================
+        function abrirSubmenu(op) {
+            document.getElementById('menuPrincipal').classList.add('hidden');
+            document.getElementById('conteudo').classList.remove('hidden');
+            const corpo = document.getElementById('corpoConteudo');
+            corpo.innerHTML = '';
+
+            if (op === 1) { // CLIENTES
+                document.getElementById('tituloConteudo').innerHTML = 'CLIENTES CADASTRADOS';
+                corpo.innerHTML = `
+                    <button onclick="novoCliente()" class="bg-emerald-600 px-6 py-3 rounded-2xl mb-6">+ Novo Cliente</button>
+                    <table class="w-full"><thead><tr class="bg-zinc-800">
+                        <th class="p-3 text-left">Código</th><th class="p-3 text-left">Nome</th><th class="p-3 text-left">Telefone</th><th class="p-3">Ações</th>
+                    </tr></thead><tbody id="tblClientes"></tbody></table>`;
+                renderClientes();
+            } 
+            else if (op === 2) { // EVENTOS
+                document.getElementById('tituloConteudo').innerHTML = 'EVENTOS CADASTRADOS';
+                corpo.innerHTML = `
+                    <button onclick="novoEvento()" class="bg-emerald-600 px-6 py-3 rounded-2xl mb-6">+ Novo Evento</button>
+                    <table class="w-full"><thead><tr class="bg-zinc-800">
+                        <th class="p-3 text-left">Código</th><th class="p-3 text-left">Descrição</th><th class="p-3 text-right">Valor</th><th class="p-3">Ações</th>
+                    </tr></thead><tbody id="tblEventos"></tbody></table>`;
+                renderEventos();
+            } 
+            else if (op === 3) { // LANÇAMENTOS
+                document.getElementById('tituloConteudo').innerHTML = 'LANÇAMENTOS MENSAIS';
+                corpo.innerHTML = `<p class="text-zinc-400">Funcionalidade de lançamento de recibos (em desenvolvimento - use os cadastros acima)</p>`;
+            } 
+            else if (op === 4) { // RELATÓRIOS
+                document.getElementById('tituloConteudo').innerHTML = 'RELATÓRIOS GERAIS';
+                corpo.innerHTML = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="relClientes()" class="bg-zinc-800 hover:bg-zinc-700 p-6 rounded-3xl">Relatório de Clientes</button>
+                        <button onclick="relEventos()" class="bg-zinc-800 hover:bg-zinc-700 p-6 rounded-3xl">Relatório de Eventos</button>
+                        <button onclick="relRecibos()" class="bg-zinc-800 hover:bg-zinc-700 p-6 rounded-3xl">Recibos Emitidos</button>
+                    </div>`;
+            } 
+            else if (op === 5) { // UTILITÁRIOS
+                document.getElementById('tituloConteudo').innerHTML = 'UTILITÁRIOS';
+                corpo.innerHTML = `
+                    <button onclick="mudarMes()" class="bg-amber-600 px-8 py-4 rounded-3xl mb-4 w-full">Mudar Mês</button>
+                    <button onclick="backup()" class="bg-sky-600 px-8 py-4 rounded-3xl w-full">Backup (Download JSON)</button>`;
+            }
+        }
+
+        function voltarMenu() {
+            document.getElementById('conteudo').classList.add('hidden');
+            document.getElementById('menuPrincipal').classList.remove('hidden');
+        }
+
+        // ==================== CLIENTES ====================
+        function novoCliente() {
+            const codigo = prompt("Código do cliente:");
+            if (!codigo) return;
+            const nome = prompt("Nome completo:");
+            const fone = prompt("Telefone:");
+            clientes.push({codigo, nome, fone});
+            localStorage.setItem('clientes', JSON.stringify(clientes));
+            renderClientes();
+        }
+
+        function renderClientes() {
+            const tbody = document.getElementById('tblClientes');
+            tbody.innerHTML = clientes.map(c => `
+                <tr class="border-b border-zinc-700">
+                    <td class="p-3">${c.codigo}</td>
+                    <td class="p-3">${c.nome}</td>
+                    <td class="p-3">${c.fone}</td>
+                    <td class="p-3 text-right">
+                        <button onclick="editarCliente('${c.codigo}')" class="text-emerald-400">Editar</button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        // ==================== EVENTOS ====================
+        function novoEvento() {
+            const codigo = prompt("Código do evento:");
+            if (!codigo) return;
+            const descricao = prompt("Descrição:");
+            const valor = parseFloat(prompt("Valor:"));
+            eventos.push({codigo, descricao, valor});
+            localStorage.setItem('eventos', JSON.stringify(eventos));
+            renderEventos();
+        }
+
+        function renderEventos() {
+            const tbody = document.getElementById('tblEventos');
+            tbody.innerHTML = eventos.map(e => `
+                <tr class="border-b border-zinc-700">
+                    <td class="p-3">${e.codigo}</td>
+                    <td class="p-3">${e.descricao}</td>
+                    <td class="p-3 text-right">R$ ${e.valor.toFixed(2)}</td>
+                    <td class="p-3 text-right">
+                        <button onclick="editarEvento('${e.codigo}')" class="text-emerald-400">Editar</button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        // ==================== RELATÓRIOS ====================
+        function relClientes() {
+            let html = `<h3 class="mb-4">Relatório de Clientes</h3><table class="w-full">`;
+            clientes.forEach(c => {
+                html += `<tr><td>${c.codigo}</td><td>${c.nome}</td><td>${c.fone}</td></tr>`;
+            });
+            html += `</table>`;
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.html(html, { callback: function(doc) { doc.save('Relatorio_Clientes.pdf'); } });
+        }
+
+        function relEventos() {
+            alert("Relatório de Eventos gerado (PDF simulado)");
+        }
+
+        function relRecibos() {
+            alert("Relatório de Recibos gerado (PDF simulado)");
+        }
+
+        // ==================== UTILITÁRIOS ====================
+        function mudarMes() {
+            const novoMes = prompt("Novo mês (ex: FEVEREIRO):", mesAtual);
+            if (novoMes) {
+                mesAtual = novoMes.toUpperCase();
+                document.getElementById('mesAtual').textContent = mesAtual;
+            }
+        }
+
+        function backup() {
+            const data = { clientes, eventos, recibos, mesAtual };
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'backup_contabil.json';
+            a.click();
+        }
+
+        // ==================== INICIALIZAÇÃO ====================
+        window.onload = () => {
+            document.getElementById('dataAtual').textContent = new Date().toLocaleDateString('pt-BR');
+            document.getElementById('mesAtual').textContent = mesAtual;
+        };
+    </script>
+</body>
+</html>

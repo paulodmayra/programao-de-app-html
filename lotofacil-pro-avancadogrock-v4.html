@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LotoPro Elite - Lotofácil 12 Cartelas + Verificador</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #0f0f17;
+      --card: #1e293b;
+      --text: #e0e0ff;
+      --accent: #a855f7;
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --accent: #7c3aed;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.4s, color 0.4s;
+    }
+    .number-ball {
+      width: 42px; height: 42px; line-height: 42px;
+      border-radius: 9999px; font-weight: 700;
+      background: rgba(168,85,247,0.15);
+      border: 1px solid var(--accent);
+      text-align: center;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: absolute; left: 0; top: 0; width: 100%; background: white; color: black; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body data-theme="dark">
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+  <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 mb-10">
+    <div>
+      <h1 class="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
+        LotoPro Elite
+      </h1>
+      <p class="text-zinc-400 mt-1">12 Cartelas + Verificador de Acertos + PDF</p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <button onclick="toggleTheme()" title="Alternar tema" class="p-3 rounded-full bg-zinc-800 hover:bg-zinc-700 transition">
+        <i id="theme-icon" class="fa-solid fa-moon text-xl"></i>
+      </button>
+      <input type="file" id="csvFile" accept=".csv" class="hidden" onchange="handleCSV(this)">
+      <button onclick="document.getElementById('csvFile').click()" class="bg-purple-600 hover:bg-purple-700 px-5 py-3 rounded-xl flex items-center gap-2 font-medium">
+        <i class="fa-solid fa-upload"></i> Importar CSV (opcional)
+      </button>
+    </div>
+  </header>
+
+  <div class="grid lg:grid-cols-2 gap-8 mb-12">
+
+    <!-- Configuração + Geração -->
+    <div class="bg-zinc-900/70 backdrop-blur-lg p-8 rounded-3xl border border-purple-900/30">
+      <h2 class="text-2xl font-bold mb-6 flex items-center gap-3">
+        <i class="fa-solid fa-dice-d20 text-purple-400"></i>
+        Gerar 12 Cartelas
+      </h2>
+
+      <div class="space-y-6">
+        <div>
+          <label class="block text-sm text-zinc-400 mb-2">Estratégia</label>
+          <select id="estrategia" class="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-5 py-4 focus:outline-none focus:border-purple-500">
+            <option value="grok">🤖 Grok IA (mais inteligente)</option>
+            <option value="quentes">Mais quentes</option>
+            <option value="atrasados">Mais atrasados</option>
+            <option value="equilibrada">Equilibrada</option>
+            <option value="mista">Mistura inteligente</option>
+            <option value="aleatoria">Aleatória pura</option>
+          </select>
+        </div>
+
+        <div class="bg-zinc-800/70 p-5 rounded-2xl border border-zinc-700">
+          <label class="block text-sm text-zinc-400 mb-2">Chave API Grok (xAI) – opcional</label>
+          <input id="grok-key" type="password" placeholder="xai-..." class="w-full bg-zinc-900 p-4 rounded-xl text-sm border border-zinc-700 focus:outline-none focus:border-purple-500"/>
+          <p class="text-xs text-zinc-500 mt-2">https://console.x.ai → API Keys</p>
+        </div>
+
+        <button onclick="gerarCartelas()" class="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 py-5 px-8 rounded-3xl font-bold text-lg flex items-center justify-center gap-3 shadow-lg transition">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> GERAR 12 CARTELAS
+        </button>
+      </div>
+    </div>
+
+    <!-- Cartelas + Verificador -->
+    <div class="bg-zinc-900/70 backdrop-blur-lg p-8 rounded-3xl border border-purple-900/30">
+      <div class="flex justify-between items-center mb-6">
+        <h2 class="text-2xl font-bold">Suas 12 Cartelas</h2>
+        <div class="flex gap-3">
+          <button onclick="imprimirTickets()" class="bg-emerald-700 hover:bg-emerald-800 px-6 py-3 rounded-xl flex items-center gap-2 font-medium">
+            <i class="fa-solid fa-print"></i> Imprimir Tickets
+          </button>
+          <button onclick="exportarPDF()" class="bg-green-700 hover:bg-green-800 px-6 py-3 rounded-xl flex items-center gap-2 font-medium">
+            <i class="fa-solid fa-file-pdf"></i> Exportar PDF
+          </button>
+        </div>
+      </div>
+
+      <div id="cartelas-container" class="grid grid-cols-2 md:grid-cols-3 gap-6 max-h-[70vh] overflow-y-auto pr-2"></div>
+
+      <!-- Verificador de acertos -->
+      <div class="mt-10">
+        <h3 class="text-xl font-bold mb-4">Verificar acertos com o resultado do sorteio</h3>
+        <input id="resultado-sorteio" type="text" placeholder="Cole os 15 números sorteados (ex: 01 03 05 ... 24)" class="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-5 py-4 mb-4 focus:outline-none focus:border-purple-500"/>
+        <button onclick="verificarAcertos()" class="w-full bg-purple-600 hover:bg-purple-700 py-4 rounded-3xl font-bold text-lg">
+          VERIFICAR ACERTOS (11 a 15 pontos)
+        </button>
+        <div id="resultado-acertos" class="mt-6 space-y-4 text-lg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Impressão -->
+  <div id="print-modal" class="hidden fixed inset-0 bg-black/90 flex items-center justify-center z-50">
+    <div id="print-area" class="bg-white text-black w-[210mm] min-h-[297mm] p-10 shadow-2xl overflow-auto">
+      <div id="print-ticket" class="text-sm leading-relaxed">
+        <div class="text-center font-bold text-2xl mb-6 border-b pb-4">LOTOFÁCIL – 12 CARTELAS</div>
+        <div id="print-content"></div>
+        <div class="text-center text-xs mt-10 text-gray-600">Gerado por LotoPro Elite • ${new Date().toLocaleDateString()}</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// Variáveis globais
+let historico = JSON.parse(localStorage.getItem('lotofacil_historico')) || [];
+let cartelasGeradas = [];
+
+// Tema persistente
+function toggleTheme() {
+  const current = document.body.getAttribute('data-theme') || 'dark';
+  const next = current === 'dark' ? 'light' : 'dark';
+  document.body.setAttribute('data-theme', next);
+  localStorage.setItem('loto_theme', next);
+  document.getElementById('theme-icon').className = next === 'dark' ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+}
+
+if (localStorage.getItem('loto_theme') === 'light') toggleTheme();
+
+// Geração fixa de 12 cartelas
+async function gerarCartelas() {
+  const estrategia = document.getElementById('estrategia').value;
+  const grokKey = document.getElementById('grok-key').value.trim();
+
+  cartelasGeradas = [];
+
+  // Sempre gera exatamente 12 cartelas
+  const qtd = 12;
+
+  if (estrategia === 'grok' && grokKey) {
+    const prompt = `Gere exatamente 12 combinações únicas de 15 números da Lotofácil (01 a 25). Responda apenas com uma cartela por linha, números separados por espaço, sem texto extra.`;
+    try {
+      const res = await fetch("https://api.x.ai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${grokKey}`
+        },
+        body: JSON.stringify({
+          model: "grok-2-1212",
+          messages: [{ role: "user", content: prompt }],
+          temperature: 0.95,
+          max_tokens: 800
+        })
+      });
+      const data = await res.json();
+      const texto = data.choices[0].message.content.trim();
+      cartelasGeradas = texto.split('\n').slice(0,12).map(l => l.trim().split(/\s+/).map(Number).filter(n=>n>=1&&n<=25).sort((a,b)=>a-b));
+    } catch(e) {
+      alert("Erro ao consultar Grok. Usando estratégia mista.");
+    }
+  }
+
+  // Garante exatamente 12 cartelas (fallback ou complemento)
+  while (cartelasGeradas.length < qtd) {
+    let s = new Set();
+    while (s.size < 15) s.add(Math.floor(Math.random()*25)+1);
+    cartelasGeradas.push([...s].sort((a,b)=>a-b));
+  }
+
+  renderCartelas();
+}
+
+// Render cartelas
+function renderCartelas() {
+  const container = document.getElementById('cartelas-container');
+  container.innerHTML = '';
+
+  cartelasGeradas.forEach((nums, i) => {
+    const div = document.createElement('div');
+    div.className = 'cartela p-6 rounded-3xl relative shadow-lg';
+    div.innerHTML = `
+      <div class="text-center text-purple-300 text-xs mb-4 font-semibold">CARTELA ${i+1}</div>
+      <div class="grid grid-cols-5 gap-3">
+        ${nums.map(n => `<div class="number-ball text-center">${n.toString().padStart(2,'0')}</div>`).join('')}
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// Exportar PDF (12 cartelas completas)
+function exportarPDF() {
+  if (cartelasGeradas.length === 0) return alert("Gere as 12 cartelas primeiro!");
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+
+  doc.setFontSize(18);
+  doc.setTextColor(168, 85, 247);
+  doc.text("LOTOFÁCIL - 12 CARTELAS", 105, 15, { align: "center" });
+
+  let y = 30;
+  cartelasGeradas.forEach((cartela, i) => {
+    if (y > 260) {
+      doc.addPage();
+      y = 20;
+    }
+
+    doc.setFontSize(12);
+    doc.setTextColor(0);
+    doc.text(`Cartela ${i+1}`, 20, y);
+    y += 8;
+
+    doc.autoTable({
+      startY: y,
+      head: [['N1','N2','N3','N4','N5','N6','N7','N8','N9','N10','N11','N12','N13','N14','N15']],
+      body: [cartela.map(n => n.toString().padStart(2,'0'))],
+      theme: 'grid',
+      styles: { fontSize: 10, cellPadding: 3, halign: 'center', fillColor: [240, 240, 255] },
+      headStyles: { fillColor: [168, 85, 247], textColor: [255,255,255] },
+      margin: { left: 20, right: 20 }
+    });
+
+    y = doc.lastAutoTable.finalY + 15;
+  });
+
+  doc.save(`lotofacil_12_cartelas_${new Date().toISOString().slice(0,10)}.pdf`);
+}
+
+// Impressão direta (formato ticket)
+function imprimirTickets() {
+  if (cartelasGeradas.length === 0) return alert("Gere as 12 cartelas primeiro!");
+
+  let html = '';
+  cartelasGeradas.forEach((c, i) => {
+    html += `
+      <div style="margin-bottom:25px; border-bottom:2px dashed #000; padding-bottom:15px; page-break-inside: avoid;">
+        <div style="font-weight:bold; text-align:center; font-size:16px; margin-bottom:10px;">CARTELA ${i+1}</div>
+        <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:8px; text-align:center; font-size:18px; font-family:monospace;">
+          ${c.map(n => `<div>${n.toString().padStart(2,'0')}</div>`).join('')}
+        </div>
+      </div>`;
+  });
+
+  document.getElementById('print-content').innerHTML = html;
+  document.getElementById('print-modal').classList.remove('hidden');
+  setTimeout(() => window.print(), 300);
+}
+
+// Verificar acertos
+function verificarAcertos() {
+  const input = document.getElementById('resultado-sorteio').value.trim();
+  if (!input) return alert("Digite os 15 números do sorteio (separados por espaço ou vírgula)");
+
+  const resultado = input.split(/[\s,.-]+/)
+    .map(n => parseInt(n.trim()))
+    .filter(n => !isNaN(n) && n >= 1 && n <= 25);
+
+  if (resultado.length !== 15) return alert("Digite exatamente 15 números válidos (01 a 25)");
+
+  const resultadoSet = new Set(resultado);
+
+  let html = '<div class="bg-zinc-800 p-6 rounded-2xl">';
+  let tem15 = false;
+  let tem14 = false;
+  let contadores = {11:0,12:0,13:0,14:0,15:0};
+
+  cartelasGeradas.forEach((cartela, i) => {
+    const acerto = cartela.filter(n => resultadoSet.has(n)).length;
+    contadores[acerto] = (contadores[acerto] || 0) + 1;
+
+    let cor = 'text-zinc-400';
+    let destaque = '';
+    if (acerto >= 13) cor = 'text-yellow-400';
+    if (acerto >= 14) {
+      cor = 'text-green-400 font-bold';
+      tem14 = true;
+      destaque = 'bg-green-900/30 p-2 rounded-lg';
+    }
+    if (acerto === 15) {
+      cor = 'text-red-500 font-bold text-xl';
+      tem15 = true;
+      destaque = 'bg-red-900/50 p-4 rounded-xl border border-red-500';
+    }
+
+    html += `<div class="${cor} ${destaque} mb-3">Cartela ${i+1}: ${acerto} pontos</div>`;
+  });
+
+  if (tem15) {
+    html += '<div class="mt-8 text-red-500 text-3xl font-bold text-center animate-pulse">🎉 GANHADOR 15 PONTOS! 🎉</div>';
+  } else if (tem14) {
+    html += '<div class="mt-8 text-green-400 text-2xl font-bold text-center">Ótimo! Tem pelo menos 14 pontos!</div>';
+  }
+
+  html += '<div class="mt-6 text-center text-lg">';
+  html += `Resumo: ${contadores[15] || 0} com 15 pts | ${contadores[14] || 0} com 14 pts | ${contadores[13] || 0} com 13 pts`;
+  html += '</div></div>';
+
+  document.getElementById('resultado-acertos').innerHTML = html;
+}
+
+// Inicialização
+window.onload = () => {
+  renderCartelas();
+};
+</script>
+</body>
+</html>

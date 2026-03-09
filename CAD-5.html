@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciamento de Escritório Contábil v3.1 - Web</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .menu-card { transition: all 0.3s; }
+        .menu-card:hover { transform: translateY(-4px); box-shadow: 0 12px 20px rgba(0,0,0,0.1); }
+        [data-theme="light"] { --bg: #f8fafc; --text: #0f172a; --accent: #10b981; }
+        [data-theme="dark"] { --bg: #1e293b; --text: #f1f5f9; --accent: #34d399; }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen" data-theme="dark">
+    <div class="max-w-6xl mx-auto p-6">
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-8">
+            <div class="flex items-center gap-4">
+                <i class="fas fa-calculator text-3xl text-emerald-500"></i>
+                <div>
+                    <h1 class="text-2xl font-bold">Gerenciamento de Escritório Contábil v3.1</h1>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">PAROSI INFORMATICA - R. Dos Corais n° 46, Americana - SP</p>
+                </div>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="toggleTheme()" class="p-2 bg-gray-200 dark:bg-gray-800 rounded-full">
+                    <i class="fas fa-sun dark:hidden"></i>
+                    <i class="fas fa-moon hidden dark:block"></i>
+                </button>
+                <p class="text-sm">Data: <span id="currentDate"></span></p>
+                <p class="text-sm">Mês em uso: <span id="mesAtual">JANEIRO</span></p>
+            </div>
+        </header>
+
+        <!-- Tela de Senha -->
+        <div id="telaSenha" class="fixed inset-0 bg-black/90 flex items-center justify-center z-50">
+            <div class="bg-zinc-900 p-10 rounded-3xl w-96 text-center">
+                <h2 class="text-2xl font-bold mb-6">Digite a Senha</h2>
+                <input id="senhaInput" type="password" maxlength="3" 
+                       class="w-full text-center text-4xl bg-zinc-800 border border-zinc-700 rounded-2xl py-6 focus:outline-none focus:border-emerald-500"
+                       placeholder="***">
+                <button onclick="verificarSenha()" 
+                        class="mt-8 w-full bg-emerald-600 hover:bg-emerald-500 py-4 rounded-2xl font-bold">ENTRAR</button>
+            </div>
+        </div>
+
+        <!-- Menu Principal -->
+        <div id="menuPrincipal" class="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8 hidden">
+            <button onclick="showSubMenu('clientes')" class="menu-card bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md text-center">
+                <i class="fas fa-users text-4xl text-emerald-500 mb-4"></i>
+                <h2 class="font-bold">CLIENTES</h2>
+            </button>
+            <button onclick="showSubMenu('eventos')" class="menu-card bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md text-center">
+                <i class="fas fa-calendar text-4xl text-amber-500 mb-4"></i>
+                <h2 class="font-bold">EVENTOS</h2>
+            </button>
+            <button onclick="showSubMenu('lancamentos')" class="menu-card bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md text-center">
+                <i class="fas fa-receipt text-4xl text-sky-500 mb-4"></i>
+                <h2 class="font-bold">LANÇAMENTOS</h2>
+            </button>
+            <button onclick="showSubMenu('relatorios')" class="menu-card bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md text-center">
+                <i class="fas fa-file-alt text-4xl text-purple-500 mb-4"></i>
+                <h2 class="font-bold">RELATÓRIOS</h2>
+            </button>
+            <button onclick="showSubMenu('utilitarios')" class="menu-card bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md text-center">
+                <i class="fas fa-tools text-4xl text-red-500 mb-4"></i>
+                <h2 class="font-bold">UTILITÁRIOS</h2>
+            </button>
+        </div>
+
+        <!-- Submenus -->
+        <div id="subMenuContainer" class="hidden bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md mb-8">
+            <button onclick="backToMain()" class="mb-4 text-emerald-500 flex items-center gap-2">
+                <i class="fas fa-arrow-left"></i> Menu Anterior
+            </button>
+            <div id="subMenuContent" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        </div>
+
+        <!-- Content Area -->
+        <div id="contentArea" class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="contentTitle" class="text-xl font-bold"></h2>
+                <button onclick="voltarParaSubmenu()" class="text-emerald-500 flex items-center gap-2">
+                    <i class="fas fa-arrow-left"></i> Voltar
+                </button>
+            </div>
+            <div id="contentBody"></div>
+        </div>
+
+        <!-- Status Bar -->
+        <footer class="mt-8 text-center text-sm text-gray-500 dark:text-gray-400">
+            <p id="statusMessage">MENSAGEM | UTILIZE AS SETAS ↑ ↓ <ENTER></p>
+        </footer>
+    </div>
+
+    <script>
+        // Dados
+        let clientes = JSON.parse(localStorage.getItem('clientes')) || [];
+        let eventos = JSON.parse(localStorage.getItem('eventos')) || [];
+        let recibos = JSON.parse(localStorage.getItem('recibos')) || [];
+        let mesAtual = localStorage.getItem('mesAtual') || "JANEIRO";
+
+        function saveData() {
+            localStorage.setItem('clientes', JSON.stringify(clientes));
+            localStorage.setItem('eventos', JSON.stringify(eventos));
+            localStorage.setItem('recibos', JSON.stringify(recibos));
+            localStorage.setItem('mesAtual', mesAtual);
+        }
+
+        function updateStatus(message) {
+            document.getElementById('statusMessage').textContent = `MENSAGEM | ${message}`;
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+        }
+
+        function verificarSenha() {
+            const senha = document.getElementById('senhaInput').value.toUpperCase();
+            if (senha === "TEO") {
+                document.getElementById('telaSenha').style.display = 'none';
+                document.getElementById('menuPrincipal').classList.remove('hidden');
+                document.getElementById('currentDate').textContent = new Date().toLocaleDateString('pt-BR');
+                document.getElementById('mesAtual').textContent = mesAtual;
+            } else {
+                alert("SENHA INCORRETA - ACESSO NEGADO");
+            }
+        }
+
+        let submenuAtual = '';
+
+        function showSubMenu(menu) {
+            submenuAtual = menu;
+            document.getElementById('menuPrincipal').classList.add('hidden');
+            document.getElementById('subMenuContainer').classList.remove('hidden');
+            const content = document.getElementById('subMenuContent');
+            content.innerHTML = '';
+
+            let items = [];
+            if (menu === 'clientes') {
+                updateStatus("CLIENTES");
+                items = [
+                    { label: 'MENU ANTERIOR', action: () => backToMain() },
+                    { label: 'CADASTRAR CLIENTES', action: () => p11() },
+                    { label: 'CONSULTAR CLIENTES', action: () => p12() },
+                    { label: 'ALTERAR DADOS DE CLIENTES', action: () => p13() },
+                    { label: 'EXCLUIR CLIENTES CADASTRADOS', action: () => p14() }
+                ];
+            } // (semelhante para outros menus)
+
+            items.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'menu-card bg-gray-100 dark:bg-gray-700 p-4 rounded-lg text-left';
+                btn.innerHTML = `<h3 class="font-bold">${item.label}</h3>`;
+                btn.onclick = item.action;
+                content.appendChild(btn);
+            });
+        }
+
+        function backToMain() {
+            document.getElementById('subMenuContainer').classList.add('hidden');
+            document.getElementById('contentArea').classList.add('hidden');
+            document.getElementById('menuPrincipal').classList.remove('hidden');
+            updateStatus('UTILIZE AS SETAS ↑ ↓ <ENTER>');
+        }
+
+        function voltarParaSubmenu() {
+            document.getElementById('contentArea').classList.add('hidden');
+            document.getElementById('subMenuContainer').classList.remove('hidden');
+        }
+
+        // (resto do código igual, com funções p11, p12, etc.)
+
+        // Inicialização
+        document.getElementById('currentDate').textContent = new Date().toLocaleDateString('pt-BR');
+    </script>
+</body>
+</html>

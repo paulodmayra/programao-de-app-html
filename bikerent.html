@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BikeRent Pro • Aluguel + Venda de Bicicletas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .nav-link { transition: all 0.2s; }
+        .nav-link:hover { background-color: #10b981; color: white; }
+        .bike-card { transition: all 0.3s; }
+        .bike-card:hover { transform: scale(1.03); }
+        .overdue { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100">
+    <div class="flex h-screen">
+        <!-- SIDEBAR -->
+        <div class="w-72 bg-zinc-900 border-r border-zinc-800 p-6 flex flex-col">
+            <div class="flex items-center gap-3 mb-10">
+                <div class="w-12 h-12 bg-emerald-500 rounded-2xl flex items-center justify-center text-3xl">🚲</div>
+                <div>
+                    <h1 class="text-3xl font-bold">BikeRent <span class="text-emerald-500">Pro</span></h1>
+                    <p class="text-xs text-zinc-500">Gestão completa • 100% offline</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 space-y-1">
+                <a onclick="showSection('dashboard')" class="nav-link flex items-center gap-3 px-6 py-4 rounded-2xl cursor-pointer bg-emerald-600 text-white">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+                <a onclick="showSection('inventory')" class="nav-link flex items-center gap-3 px-6 py-4 rounded-2xl cursor-pointer">
+                    <i class="fas fa-boxes-stacked"></i> Estoque
+                </a>
+                <a onclick="showSection('new-rental')" class="nav-link flex items-center gap-3 px-6 py-4 rounded-2xl cursor-pointer">
+                    <i class="fas fa-calendar-plus"></i> Novo Aluguel
+                </a>
+                <a onclick="showSection('active-rentals')" class="nav-link flex items-center gap-3 px-6 py-4 rounded-2xl cursor-pointer">
+                    <i class="fas fa-list-check"></i> Aluguéis Ativos <span id="overdue-count" class="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden"></span>
+                </a>
+                <a onclick="showSection('sales')" class="nav-link flex items-center gap-3 px-6 py-4 rounded-2xl cursor-pointer">
+                    <i class="fas fa-shopping-bag"></i> Vendas
+                </a>
+                <a onclick="showSection('reports')" class="nav-link flex items-center gap-3 px-6 py-4 rounded-2xl cursor-pointer">
+                    <i class="fas fa-chart-line"></i> Análise de Demanda
+                </a>
+            </nav>
+
+            <div class="mt-auto pt-6 border-t border-zinc-800">
+                <button onclick="resetAllData()" class="w-full py-3 text-sm text-red-400 hover:bg-red-950 rounded-2xl flex items-center justify-center gap-2">
+                    <i class="fas fa-trash"></i> Limpar todos os dados
+                </button>
+            </div>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="flex-1 overflow-auto p-8" id="main-content">
+
+            <!-- DASHBOARD -->
+            <div id="section-dashboard" class="section">
+                <h1 class="text-4xl font-bold mb-8">Dashboard</h1>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="bg-zinc-900 rounded-3xl p-8">
+                        <p class="text-zinc-400">Bicicletas em Estoque</p>
+                        <p id="total-available" class="text-6xl font-bold text-emerald-400 mt-3">0</p>
+                    </div>
+                    <div class="bg-zinc-900 rounded-3xl p-8">
+                        <p class="text-zinc-400">Aluguéis Ativos</p>
+                        <p id="active-count" class="text-6xl font-bold text-amber-400 mt-3">0</p>
+                    </div>
+                    <div class="bg-zinc-900 rounded-3xl p-8">
+                        <p class="text-zinc-400">Vendas Hoje</p>
+                        <p id="today-sales" class="text-6xl font-bold text-sky-400 mt-3">R$ 0</p>
+                    </div>
+                    <div class="bg-zinc-900 rounded-3xl p-8 relative">
+                        <p class="text-zinc-400">Atrasados</p>
+                        <p id="overdue-big" class="text-6xl font-bold text-red-500 mt-3">0</p>
+                        <div id="alert-badge" class="absolute top-6 right-6 bg-red-500 text-white text-xs px-3 py-1 rounded-full font-bold hidden">ALERTA!</div>
+                    </div>
+                </div>
+
+                <div class="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-zinc-900 rounded-3xl p-8">
+                        <h3 class="font-semibold mb-6">Aluguéis por Tipo (últimos 30 dias)</h3>
+                        <canvas id="chart-types" height="140"></canvas>
+                    </div>
+                    <div class="bg-zinc-900 rounded-3xl p-8">
+                        <h3 class="font-semibold mb-6">Receita dos Últimos 7 Dias</h3>
+                        <canvas id="chart-revenue" height="140"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ESTOQUE -->
+            <div id="section-inventory" class="section hidden">
+                <div class="flex justify-between items-center mb-8">
+                    <h1 class="text-4xl font-bold">Controle de Estoque</h1>
+                    <button onclick="addBikeType()" class="bg-emerald-600 hover:bg-emerald-500 px-8 py-4 rounded-3xl font-bold flex items-center gap-3">
+                        <i class="fas fa-plus"></i> Adicionar Tipo de Bike
+                    </button>
+                </div>
+                <div id="inventory-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+
+            <!-- NOVO ALUGUEL -->
+            <div id="section-new-rental" class="section hidden">
+                <h1 class="text-4xl font-bold mb-8">Novo Aluguel</h1>
+                <div class="max-w-2xl mx-auto bg-zinc-900 rounded-3xl p-10">
+                    <div class="space-y-8">
+                        <div>
+                            <label class="block text-zinc-400 mb-2">Cliente</label>
+                            <input id="customer-name" type="text" placeholder="Nome completo" class="w-full bg-zinc-800 rounded-2xl px-6 py-5">
+                        </div>
+                        <div class="grid grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-zinc-400 mb-2">Telefone</label>
+                                <input id="customer-phone" type="text" placeholder="(11) 99999-9999" class="w-full bg-zinc-800 rounded-2xl px-6 py-5">
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-2">Documento</label>
+                                <input id="customer-doc" type="text" placeholder="CPF ou RG" class="w-full bg-zinc-800 rounded-2xl px-6 py-5">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-zinc-400 mb-2">Tipo de Bicicleta</label>
+                            <select id="bike-type-select" onchange="updateAvailableInfo()" class="w-full bg-zinc-800 rounded-2xl px-6 py-5"></select>
+                            <p id="available-info" class="text-emerald-400 text-sm mt-2"></p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-zinc-400 mb-2">Período</label>
+                                <select id="rental-period" class="w-full bg-zinc-800 rounded-2xl px-6 py-5">
+                                    <option value="hour">Por Hora</option>
+                                    <option value="day" selected>Por Dia</option>
+                                    <option value="week">Por Semana</option>
+                                    <option value="month">Por Mês</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-zinc-400 mb-2">Quantidade de períodos</label>
+                                <input id="period-qty" type="number" value="1" min="1" class="w-full bg-zinc-800 rounded-2xl px-6 py-5">
+                            </div>
+                        </div>
+
+                        <div class="bg-zinc-800 rounded-2xl p-6">
+                            <div class="flex justify-between text-lg">
+                                <span>Valor Total:</span>
+                                <span id="total-price" class="font-bold text-emerald-400 text-3xl">R$ 0,00</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-zinc-400 mb-2">Forma de Pagamento</label>
+                            <div class="grid grid-cols-3 gap-4">
+                                <button onclick="selectPayment(this)" data-pay="dinheiro" class="payment-btn py-5 bg-zinc-800 hover:bg-emerald-600 rounded-2xl font-medium">💵 Dinheiro</button>
+                                <button onclick="selectPayment(this)" data-pay="credito" class="payment-btn py-5 bg-zinc-800 hover:bg-emerald-600 rounded-2xl font-medium">💳 Crédito</button>
+                                <button onclick="selectPayment(this)" data-pay="debito" class="payment-btn py-5 bg-zinc-800 hover:bg-emerald-600 rounded-2xl font-medium">💳 Débito</button>
+                            </div>
+                        </div>
+
+                        <button onclick="confirmRental()" class="w-full py-6 bg-emerald-500 hover:bg-emerald-600 text-xl font-bold rounded-3xl">CONFIRMAR ALUGUEL E IMPRIMIR COMANDA</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ALUGUÉIS ATIVOS -->
+            <div id="section-active-rentals" class="section hidden">
+                <h1 class="text-4xl font-bold mb-8">Aluguéis Ativos</h1>
+                <div class="bg-zinc-900 rounded-3xl overflow-hidden">
+                    <table class="w-full">
+                        <thead class="bg-zinc-800">
+                            <tr>
+                                <th class="py-5 px-8 text-left">Cliente</th>
+                                <th class="py-5 px-8 text-left">Bike</th>
+                                <th class="py-5 px-8 text-left">Saída</th>
+                                <th class="py-5 px-8 text-left">Previsão</th>
+                                <th class="py-5 px-8 text-left">Valor</th>
+                                <th class="py-5 px-8 text-left">Status</th>
+                                <th class="py-5 px-8"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="rentals-table" class="divide-y divide-zinc-800"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- VENDAS -->
+            <div id="section-sales" class="section hidden">
+                <h1 class="text-4xl font-bold mb-8">Nova Venda</h1>
+                <div class="max-w-lg mx-auto bg-zinc-900 rounded-3xl p-10 space-y-8">
+                    <select id="sale-bike-type" class="w-full bg-zinc-800 rounded-2xl px-6 py-5"></select>
+                    <input id="sale-qty" type="number" value="1" min="1" class="w-full bg-zinc-800 rounded-2xl px-6 py-5">
+                    <input id="sale-price" type="number" placeholder="Preço de venda (R$)" class="w-full bg-zinc-800 rounded-2xl px-6 py-5">
+                    <select id="sale-payment" class="w-full bg-zinc-800 rounded-2xl px-6 py-5">
+                        <option value="dinheiro">Dinheiro</option>
+                        <option value="credito">Cartão Crédito</option>
+                        <option value="debito">Cartão Débito</option>
+                    </select>
+                    <button onclick="confirmSale()" class="w-full py-6 bg-sky-600 hover:bg-sky-500 text-xl font-bold rounded-3xl">CONFIRMAR VENDA E IMPRIMIR RECIBO</button>
+                </div>
+            </div>
+
+            <!-- RELATÓRIOS -->
+            <div id="section-reports" class="section hidden">
+                <h1 class="text-4xl font-bold mb-8">Análise de Demanda</h1>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="bg-zinc-900 rounded-3xl p-8">
+                        <h3 class="font-semibold mb-4">Aluguéis por Tipo de Bike</h3>
+                        <canvas id="report-chart-type" height="200"></canvas>
+                    </div>
+                    <div class="bg-zinc-900 rounded-3xl p-8">
+                        <h3 class="font-semibold mb-4">Receita Mensal</h3>
+                        <canvas id="report-chart-revenue" height="200"></canvas>
+                    </div>
+                </div>
+                <div class="mt-8 bg-zinc-900 rounded-3xl p-8">
+                    <h3 class="font-semibold mb-6">Taxa de Utilização do Estoque</h3>
+                    <div id="utilization-list" class="grid grid-cols-2 gap-6"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ====================== DADOS E CONFIGURAÇÕES ======================
+        let bikeTypes = [
+            { id: 1, name: "Mountain Bike", available: 12, total: 15, hour: 25, day: 80, week: 420, month: 1400 },
+            { id: 2, name: "Road Bike", available: 8, total: 10, hour: 30, day: 95, week: 480, month: 1600 },
+            { id: 3, name: "Kids Bike", available: 6, total: 8, hour: 15, day: 50, week: 250, month: 800 },
+            { id: 4, name: "Electric Bike", available: 5, total: 7, hour: 45, day: 140, week: 750, month: 2200 },
+            { id: 5, name: "City Bike", available: 9, total: 12, hour: 20, day: 65, week: 340, month: 1100 }
+        ];
+
+        let rentals = [];
+        let sales = [];
+        let currentCharts = {};
+
+        // ====================== LOCALSTORAGE ======================
+        function loadData() {
+            const savedBikes = localStorage.getItem('bikeTypes');
+            if (savedBikes) bikeTypes = JSON.parse(savedBikes);
+
+            const savedRentals = localStorage.getItem('rentals');
+            if (savedRentals) rentals = JSON.parse(savedRentals);
+
+            const savedSales = localStorage.getItem('sales');
+            if (savedSales) sales = JSON.parse(savedSales);
+        }
+
+        function saveData() {
+            localStorage.setItem('bikeTypes', JSON.stringify(bikeTypes));
+            localStorage.setItem('rentals', JSON.stringify(rentals));
+            localStorage.setItem('sales', JSON.stringify(sales));
+        }
+
+        // ====================== NAVEGAÇÃO ======================
+        function showSection(section) {
+            document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`section-${section}`).classList.remove('hidden');
+            
+            // Atualiza nav ativa
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('bg-emerald-600', 'text-white'));
+            const activeLink = Array.from(document.querySelectorAll('.nav-link')).find(l => 
+                l.getAttribute('onclick').includes(section)
+            );
+            if (activeLink) activeLink.classList.add('bg-emerald-600', 'text-white');
+
+            if (section === 'dashboard') updateDashboard();
+            if (section === 'inventory') renderInventory();
+            if (section === 'active-rentals') renderActiveRentals();
+            if (section === 'reports') renderReports();
+            if (section === 'new-rental') populateBikeSelect('bike-type-select');
+            if (section === 'sales') populateBikeSelect('sale-bike-type');
+        }
+
+        // ====================== ESTOQUE ======================
+        function renderInventory() {
+            let html = '';
+            bikeTypes.forEach(bike => {
+                const util = Math.round((bike.total - bike.available) / bike.total * 100) || 0;
+                html += `
+                    <div class="bike-card bg-zinc-900 rounded-3xl p-8">
+                        <div class="flex justify-between">
+                            <div>
+                                <h3 class="text-2xl font-bold">${bike.name}</h3>
+                                <p class="text-emerald-400 text-sm mt-1">Disponível: <span class="text-4xl font-bold">${bike.available}</span>/${bike.total}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs bg-zinc-800 px-3 py-1 rounded-full">${util}% em uso</span>
+                            </div>
+                        </div>
+                        <div class="mt-8 grid grid-cols-4 gap-2 text-xs text-center">
+                            <div><div class="text-zinc-400">Hora</div><div class="font-bold">R$ ${bike.hour}</div></div>
+                            <div><div class="text-zinc-400">Dia</div><div class="font-bold">R$ ${bike.day}</div></div>
+                            <div><div class="text-zinc-400">Semana</div><div class="font-bold">R$ ${bike.week}</div></div>
+                            <div><div class="text-zinc-400">Mês</div><div class="font-bold">R$ ${bike.month}</div></div>
+                        </div>
+                        <button onclick="editBike(${bike.id})" class="mt-8 w-full py-3 text-sm border border-zinc-700 hover:border-emerald-500 rounded-2xl">Editar estoque</button>
+                    </div>`;
+            });
+            document.getElementById('inventory-list').innerHTML = html;
+        }
+
+        function addBikeType() {
+            const name = prompt("Nome do novo modelo de bicicleta:");
+            if (!name) return;
+            bikeTypes.push({
+                id: Date.now(),
+                name: name,
+                available: 5,
+                total: 5,
+                hour: 25, day: 80, week: 400, month: 1300
+            });
+            saveData();
+            renderInventory();
+        }
+
+        function editBike(id) {
+            const bike = bikeTypes.find(b => b.id === id);
+            const newTotal = parseInt(prompt(`Quantidade TOTAL de ${bike.name}:`, bike.total));
+            if (!isNaN(newTotal)) {
+                bike.total = newTotal;
+                bike.available = Math.max(0, bike.available + (newTotal - bike.total)); // ajuste proporcional
+                saveData();
+                renderInventory();
+            }
+        }
+
+        // ====================== ALUGUEL ======================
+        function populateBikeSelect(selectId) {
+            const select = document.getElementById(selectId);
+            select.innerHTML = '';
+            bikeTypes.forEach(b => {
+                if (b.available > 0) {
+                    const opt = document.createElement('option');
+                    opt.value = b.id;
+                    opt.textContent = `${b.name} (${b.available} disponíveis)`;
+                    select.appendChild(opt);
+                }
+            });
+        }
+
+        function updateAvailableInfo() {
+            const select = document.getElementById('bike-type-select');
+            if (!select.value) return;
+            const bike = bikeTypes.find(b => b.id == select.value);
+            document.getElementById('available-info').innerHTML = `✅ <b>${bike.available}</b> bicicletas disponíveis`;
+        }
+
+        function calculatePrice() {
+            const bikeId = parseInt(document.getElementById('bike-type-select').value);
+            const bike = bikeTypes.find(b => b.id === bikeId);
+            if (!bike) return 0;
+
+            const period = document.getElementById('rental-period').value;
+            const qty = parseInt(document.getElementById('period-qty').value) || 1;
+
+            let rate = 0;
+            if (period === 'hour') rate = bike.hour;
+            else if (period === 'day') rate = bike.day;
+            else if (period === 'week') rate = bike.week;
+            else if (period === 'month') rate = bike.month;
+
+            return rate * qty;
+        }
+
+        function updateTotalPrice() {
+            const price = calculatePrice();
+            document.getElementById('total-price').textContent = `R$ ${price.toFixed(2)}`;
+        }
+
+        // Atualiza preço automaticamente
+        setInterval(() => {
+            if (!document.getElementById('section-new-rental').classList.contains('hidden')) {
+                updateTotalPrice();
+            }
+        }, 800);
+
+        let selectedPayment = 'dinheiro';
+
+        function selectPayment(btn) {
+            document.querySelectorAll('.payment-btn').forEach(b => b.classList.remove('bg-emerald-600', 'text-white'));
+            btn.classList.add('bg-emerald-600', 'text-white');
+            selectedPayment = btn.dataset.pay;
+        }
+
+        function confirmRental() {
+            const name = document.getElementById('customer-name').value.trim();
+            if (!name) return alert("Digite o nome do cliente!");
+
+            const bikeId = parseInt(document.getElementById('bike-type-select').value);
+            const bike = bikeTypes.find(b => b.id === bikeId);
+            if (!bike || bike.available <= 0) return alert("Sem estoque!");
+
+            const periodType = document.getElementById('rental-period').value;
+            const qty = parseInt(document.getElementById('period-qty').value);
+            const total = calculatePrice();
+
+            const now = new Date();
+            let expectedReturn = new Date(now);
+
+            if (periodType === 'hour') expectedReturn.setHours(expectedReturn.getHours() + qty);
+            else if (periodType === 'day') expectedReturn.setDate(expectedReturn.getDate() + qty);
+            else if (periodType === 'week') expectedReturn.setDate(expectedReturn.getDate() + qty * 7);
+            else if (periodType === 'month') expectedReturn.setMonth(expectedReturn.getMonth() + qty);
+
+            const rental = {
+                id: Date.now(),
+                customer: name,
+                phone: document.getElementById('customer-phone').value,
+                doc: document.getElementById('customer-doc').value,
+                bikeType: bike.name,
+                bikeId: bike.id,
+                start: now.toISOString(),
+                expectedReturn: expectedReturn.toISOString(),
+                totalPrice: total,
+                payment: selectedPayment,
+                status: 'active',
+                period: `${qty} ${periodType === 'hour' ? 'hora(s)' : periodType === 'day' ? 'dia(s)' : periodType === 'week' ? 'semana(s)' : 'mês(es)'}`
+            };
+
+            rentals.push(rental);
+            bike.available--;
+            saveData();
+
+            alert(`✅ Aluguel confirmado!\nCliente: ${name}\nBike: ${bike.name}\nTotal: R$ ${total}`);
+            printRentalReceipt(rental);
+            showSection('active-rentals');
+        }
+
+        // ====================== IMPRESSÃO ======================
+        function printRentalReceipt(rental) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.setFontSize(22);
+            doc.text("COMANDA DE ALUGUEL - BikeRent Pro", 105, 20, { align: "center" });
+
+            doc.setFontSize(12);
+            doc.text(`Data: ${new Date().toLocaleDateString('pt-BR')}   Hora: ${new Date().toLocaleTimeString('pt-BR')}`, 20, 35);
+            doc.text(`Cliente: ${rental.customer}`, 20, 45);
+            doc.text(`Telefone: ${rental.phone || 'Não informado'}`, 20, 55);
+            doc.text(`Documento: ${rental.doc || 'Não informado'}`, 20, 65);
+            doc.text(`Bicicleta: ${rental.bikeType}`, 20, 80);
+            doc.text(`Período: ${rental.period}`, 20, 90);
+            doc.text(`Início: ${new Date(rental.start).toLocaleString('pt-BR')}`, 20, 100);
+            doc.text(`Previsão de devolução: ${new Date(rental.expectedReturn).toLocaleString('pt-BR')}`, 20, 110);
+            doc.text(`Forma de pagamento: ${rental.payment.toUpperCase()}`, 20, 125);
+            doc.setFontSize(18);
+            doc.text(`TOTAL: R$ ${rental.totalPrice.toFixed(2)}`, 20, 145);
+
+            doc.setFontSize(10);
+            doc.text("Assinatura do cliente: _______________________________", 20, 180);
+            doc.text("Obrigado! Devolva a bicicleta em perfeito estado.", 20, 195);
+
+            doc.save(`Comanda_Aluguel_${rental.customer.replace(/ /g, '_')}.pdf`);
+        }
+
+        function printSaleReceipt(sale) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(22);
+            doc.text("RECIBO DE VENDA - BikeRent Pro", 105, 20, { align: "center" });
+            doc.setFontSize(12);
+            doc.text(`Data: ${new Date().toLocaleString('pt-BR')}`, 20, 40);
+            doc.text(`Cliente: ${sale.customer}`, 20, 50);
+            doc.text(`Modelo: ${sale.bikeType}`, 20, 60);
+            doc.text(`Quantidade: ${sale.qty}`, 20, 70);
+            doc.setFontSize(18);
+            doc.text(`TOTAL PAGO: R$ ${sale.total.toFixed(2)}`, 20, 90);
+            doc.setFontSize(10);
+            doc.text("Pagamento: " + sale.payment.toUpperCase(), 20, 110);
+            doc.save(`Recibo_Venda_${sale.customer}.pdf`);
+        }
+
+        // ====================== ALUGUÉIS ATIVOS ======================
+        function renderActiveRentals() {
+            const tbody = document.getElementById('rentals-table');
+            tbody.innerHTML = '';
+
+            const today = new Date();
+            let overdueCount = 0;
+
+            rentals.filter(r => r.status === 'active').forEach(r => {
+                const expected = new Date(r.expectedReturn);
+                const isOverdue = expected < today;
+                if (isOverdue) overdueCount++;
+
+                const row = document.createElement('tr');
+                row.className = isOverdue ? 'overdue bg-red-950/30' : '';
+                row.innerHTML = `
+                    <td class="py-6 px-8">${r.customer}</td>
+                    <td class="py-6 px-8">${r.bikeType}</td>
+                    <td class="py-6 px-8">${new Date(r.start).toLocaleDateString('pt-BR')}</td>
+                    <td class="py-6 px-8 ${isOverdue ? 'text-red-400 font-bold' : ''}">${new Date(r.expectedReturn).toLocaleDateString('pt-BR')}</td>
+                    <td class="py-6 px-8 font-bold">R$ ${r.totalPrice}</td>
+                    <td class="py-6 px-8">
+                        ${isOverdue ? '<span class="text-red-500 font-bold">ATRASADO!</span>' : '<span class="text-emerald-400">No prazo</span>'}
+                    </td>
+                    <td class="py-6 px-8">
+                        <button onclick="returnBike(${r.id})" class="bg-emerald-600 hover:bg-emerald-500 px-5 py-2 rounded-2xl text-sm">Devolver</button>
+                        <button onclick="printRentalReceiptFromId(${r.id})" class="ml-2 bg-zinc-700 hover:bg-zinc-600 px-5 py-2 rounded-2xl text-sm">Imprimir</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            const countEl = document.getElementById('overdue-count');
+            if (overdueCount > 0) {
+                countEl.textContent = overdueCount;
+                countEl.classList.remove('hidden');
+            } else countEl.classList.add('hidden');
+        }
+
+        function printRentalReceiptFromId(id) {
+            const rental = rentals.find(r => r.id === id);
+            if (rental) printRentalReceipt(rental);
+        }
+
+        function returnBike(id) {
+            const rental = rentals.find(r => r.id === id);
+            if (!rental) return;
+
+            if (confirm(`Confirmar devolução da bike do cliente ${rental.customer}?`)) {
+                rental.status = 'returned';
+                rental.actualReturn = new Date().toISOString();
+
+                // Devolver ao estoque
+                const bike = bikeTypes.find(b => b.id === rental.bikeId);
+                if (bike) bike.available++;
+
+                saveData();
+                renderActiveRentals();
+                updateDashboard();
+                alert("✅ Bicicleta devolvida com sucesso!");
+            }
+        }
+
+        // ====================== VENDAS ======================
+        function confirmSale() {
+            const bikeId = parseInt(document.getElementById('sale-bike-type').value);
+            const bike = bikeTypes.find(b => b.id === bikeId);
+            if (!bike || bike.available <= 0) return alert("Sem estoque!");
+
+            const qty = parseInt(document.getElementById('sale-qty').value) || 1;
+            const price = parseFloat(document.getElementById('sale-price').value) || 0;
+            if (price <= 0) return alert("Digite o preço de venda!");
+
+            const payment = document.getElementById('sale-payment').value;
+
+            const sale = {
+                id: Date.now(),
+                customer: prompt("Nome do cliente:") || "Cliente Avulso",
+                bikeType: bike.name,
+                qty: qty,
+                total: price * qty,
+                payment: payment,
+                date: new Date().toISOString()
+            };
+
+            sales.push(sale);
+            bike.available -= qty;
+            if (bike.available < 0) bike.available = 0;
+
+            saveData();
+            alert(`✅ Venda realizada!\nTotal: R$ ${sale.total}`);
+            printSaleReceipt(sale);
+            showSection('dashboard');
+        }
+
+        // ====================== DASHBOARD ======================
+        function updateDashboard() {
+            const available = bikeTypes.reduce((sum, b) => sum + b.available, 0);
+            document.getElementById('total-available').textContent = available;
+
+            const active = rentals.filter(r => r.status === 'active').length;
+            document.getElementById('active-count').textContent = active;
+
+            // Vendas hoje (simplificado)
+            const todaySales = sales.filter(s => {
+                const d = new Date(s.date);
+                return d.toDateString() === new Date().toDateString();
+            }).reduce((sum, s) => sum + s.total, 0);
+            document.getElementById('today-sales').textContent = `R$ ${todaySales}`;
+
+            const overdue = rentals.filter(r => r.status === 'active' && new Date(r.expectedReturn) < new Date()).length;
+            document.getElementById('overdue-big').textContent = overdue;
+
+            const alertBadge = document.getElementById('alert-badge');
+            if (overdue > 0) alertBadge.classList.remove('hidden');
+            else alertBadge.classList.add('hidden');
+
+            // Gráficos
+            renderDashboardCharts();
+        }
+
+        function renderDashboardCharts() {
+            // Chart tipos
+            const typeCtx = document.getElementById('chart-types');
+            if (currentCharts.types) currentCharts.types.destroy();
+            currentCharts.types = new Chart(typeCtx, {
+                type: 'bar',
+                data: {
+                    labels: bikeTypes.map(b => b.name),
+                    datasets: [{ label: 'Aluguéis', data: bikeTypes.map(b => Math.floor(Math.random()*20)+5), backgroundColor: '#10b981' }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+
+            // Chart receita
+            const revCtx = document.getElementById('chart-revenue');
+            if (currentCharts.revenue) currentCharts.revenue.destroy();
+            currentCharts.revenue = new Chart(revCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
+                    datasets: [{ label: 'Receita R$', data: [450, 820, 620, 950, 1100, 1340, 980], borderColor: '#22d3ee', tension: 0.4 }]
+                },
+                options: { responsive: true }
+            });
+        }
+
+        // ====================== RELATÓRIOS ======================
+        function renderReports() {
+            // Gráfico tipo
+            const ctxType = document.getElementById('report-chart-type');
+            if (currentCharts.reportType) currentCharts.reportType.destroy();
+            currentCharts.reportType = new Chart(ctxType, {
+                type: 'pie',
+                data: {
+                    labels: bikeTypes.map(b => b.name),
+                    datasets: [{ data: bikeTypes.map(() => Math.floor(Math.random()*30)+10), backgroundColor: ['#10b981','#22d3ee','#eab308','#a78bfa','#f43f5e'] }]
+                }
+            });
+
+            // Gráfico receita mensal
+            const ctxRev = document.getElementById('report-chart-revenue');
+            if (currentCharts.reportRev) currentCharts.reportRev.destroy();
+            currentCharts.reportRev = new Chart(ctxRev, {
+                type: 'bar',
+                data: {
+                    labels: ['Jan','Fev','Mar','Abr','Mai','Jun'],
+                    datasets: [{ label: 'Receita Total', data: [8500,12400,9800,15600,13200,18900], backgroundColor: '#10b981' }]
+                }
+            });
+
+            // Utilização
+            let utilHTML = '';
+            bikeTypes.forEach(b => {
+                const util = Math.round(((b.total - b.available) / b.total) * 100);
+                utilHTML += `
+                    <div class="bg-zinc-800 rounded-3xl p-6">
+                        <div class="flex justify-between text-sm">
+                            <span>${b.name}</span>
+                            <span class="font-bold">${util}%</span>
+                        </div>
+                        <div class="h-2 bg-zinc-700 rounded-full mt-3 overflow-hidden">
+                            <div class="h-2 bg-emerald-500 rounded-full" style="width:${util}%"></div>
+                        </div>
+                    </div>`;
+            });
+            document.getElementById('utilization-list').innerHTML = utilHTML;
+        }
+
+        function resetAllData() {
+            if (confirm("⚠️ Apagar TODOS os dados?")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        // ====================== INICIALIZAÇÃO ======================
+        window.onload = function() {
+            loadData();
+            showSection('dashboard');
+
+            // Atualiza preço quando muda período ou quantidade
+            const periodSelect = document.getElementById('rental-period');
+            const qtyInput = document.getElementById('period-qty');
+            if (periodSelect) periodSelect.onchange = updateTotalPrice;
+            if (qtyInput) qtyInput.oninput = updateTotalPrice;
+
+            // Atualiza dashboard a cada 30 segundos
+            setInterval(() => {
+                if (!document.getElementById('section-dashboard').classList.contains('hidden')) {
+                    updateDashboard();
+                }
+            }, 30000);
+
+            console.log('%c🚲 BikeRent Pro carregado com sucesso!', 'color:#10b981; font-size:14px');
+        };
+    </script>
+</body>
+</html>

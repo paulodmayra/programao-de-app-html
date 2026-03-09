@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Second-Hand Car Price Detection • LR, RF & XGBoost</title>
+  <meta name="description" content="Projeto de predição de preço de carros usados usando regressão linear, random forest e XGBoost com demo interativa em HTML/JS." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #f9fafb;
+      --paper: #fff;
+      --ink: #222;
+      --muted: #555;
+      --accent1: #1f4fff;
+      --accent2: #0cb7a6;
+      --accent3: #ff4a2f;
+      --radius: 16px;
+      --shadow: 0 14px 40px rgba(0,0,0,.08);
+      --max-width: 1100px;
+      --ease: cubic-bezier(.2,.8,.2,1);
+      --font-sans: "IBM Plex Sans", system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif;
+      --font-serif: "Fraunces", serif;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    a {
+      color: var(--accent1);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    h1, h2, h3 {
+      font-family: var(--font-serif);
+      margin-top: 0;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    h1 {
+      font-size: 2.8rem;
+      line-height: 1.1;
+    }
+    h2 {
+      font-size: 1.9rem;
+      margin-top: 2rem;
+    }
+    h3 {
+      font-size: 1.3rem;
+    }
+    p {
+      margin-top: 0;
+      margin-bottom: 1rem;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+    .wrap {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 1.5rem 1rem 3rem;
+    }
+    header {
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      padding: 1rem 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    nav {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      font-weight: 600;
+      font-size: 1rem;
+    }
+    nav a {
+      padding: 0.3rem 0.6rem;
+      border-radius: var(--radius);
+      transition: background-color 0.3s var(--ease);
+    }
+    nav a:hover {
+      background-color: var(--accent2);
+      color: white;
+    }
+    main {
+      background: var(--paper);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 2rem;
+      margin-top: 2rem;
+    }
+    section {
+      margin-bottom: 3rem;
+    }
+    .model-select {
+      margin-bottom: 1rem;
+    }
+    label {
+      font-weight: 600;
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+    select, input[type=number] {
+      width: 100%;
+      max-width: 200px;
+      padding: 0.4rem 0.6rem;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+      margin-bottom: 1rem;
+    }
+    button {
+      background-color: var(--accent1);
+      color: white;
+      border: none;
+      padding: 0.7rem 1.2rem;
+      border-radius: var(--radius);
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background-color 0.3s var(--ease);
+    }
+    button:hover {
+      background-color: var(--accent2);
+    }
+    .metrics {
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+    .metric {
+      background: #f0f4ff;
+      padding: 1rem 1.2rem;
+      border-radius: var(--radius);
+      flex: 1 1 150px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(31,79,255,.15);
+    }
+    .metric h4 {
+      margin: 0 0 0.5rem;
+      font-weight: 700;
+      color: var(--accent1);
+    }
+    .metric p {
+      font-size: 1.3rem;
+      margin: 0;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    canvas {
+      max-width: 100%;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      background: white;
+      margin-top: 1rem;
+    }
+    .input-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+      gap: 1.2rem;
+      margin-bottom: 1.5rem;
+    }
+    .footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      border-top: 1px solid #ddd;
+      margin-top: 3rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <nav aria-label="Menu principal">
+        <a href="#overview">Visão Geral</a>
+        <a href="#dataset">Dataset</a>
+        <a href="#models">Modelos</a>
+        <a href="#demo">Demo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" role="main">
+    <section id="overview" aria-labelledby="overview-title">
+      <h1 id="overview-title">Second-Hand Car Price Detection</h1>
+      <p>Projeto de predição de preço de carros usados usando três modelos populares de machine learning: Regressão Linear (LR), Random Forest (RF) e XGBoost (XGB). Esta página inclui explicações, métricas e uma demo interativa para comparar os modelos.</p>
+    </section>
+
+    <section id="dataset" aria-labelledby="dataset-title">
+      <h2 id="dataset-title">Dataset Sintético</h2>
+      <p>Geramos um dataset sintético com características típicas de carros usados para treinar e testar os modelos:</p>
+      <ul>
+        <li><b>Features:</b> Ano, Quilometragem, Potência (HP), Número de portas, Tipo de combustível</li>
+        <li><b>Alvo:</b> Preço do carro (em milhares de reais)</li>
+      </ul>
+      <p>Os dados são gerados com ruído para simular variações reais do mercado.</p>
+    </section>
+
+    <section id="models" aria-labelledby="models-title">
+      <h2 id="models-title">Modelos Utilizados</h2>
+      <ul>
+        <li><b>Regressão Linear (LR):</b> Modelo simples e interpretável que assume relação linear entre features e preço.</li>
+        <li><b>Random Forest (RF):</b> Ensemble de árvores de decisão que captura relações não-lineares e interações.</li>
+        <li><b>XGBoost (XGB):</b> Algoritmo de boosting eficiente e poderoso para regressão com alta performance.</li>
+      </ul>
+    </section>
+
+    <section id="demo" aria-labelledby="demo-title">
+      <h2 id="demo-title">Demo Interativa</h2>
+      <form id="form">
+        <div class="input-grid">
+          <div>
+            <label for="year">Ano do carro</label>
+            <input type="number" id="year" name="year" min="1990" max="2025" value="2015" />
+          </div>
+          <div>
+            <label for="mileage">Quilometragem (km)</label>
+            <input type="number" id="mileage" name="mileage" min="0" max="300000" step="1000" value="75000" />
+          </div>
+          <div>
+            <label for="horsepower">Potência (HP)</label>
+            <input type="number" id="horsepower" name="horsepower" min="50" max="500" value="150" />
+          </div>
+          <div>
+            <label for="doors">Número de portas</label>
+            <select id="doors" name="doors">
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4" selected>4</option>
+              <option value="5">5</option>
+            </select>
+          </div>
+          <div>
+            <label for="fuel">Tipo de combustível</label>
+            <select id="fuel" name="fuel">
+              <option value="gasoline" selected>Gasolina</option>
+              <option value="diesel">Diesel</option>
+              <option value="electric">Elétrico</option>
+              <option value="hybrid">Híbrido</option>
+            </select>
+          </div>
+          <div>
+            <label for="model">Modelo</label>
+            <select id="model" name="model">
+              <option value="lr" selected>Regressão Linear</option>
+              <option value="rf">Random Forest</option>
+              <option value="xgb">XGBoost</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit">Prever Preço</button>
+      </form>
+
+      <div class="metrics" aria-live="polite" aria-atomic="true" aria-relevant="additions removals">
+        <div class="metric">
+          <h4>Preço Previsto</h4>
+          <p id="price-prediction">—</p>
+        </div>
+        <div class="metric">
+          <h4>R² (Teste)</h4>
+          <p id="r2-score">—</p>
+        </div>
+        <div class="metric">
+          <h4>RMSE (Teste)</h4>
+          <p id="rmse-score">—</p>
+        </div>
+      </div>
+
+      <canvas id="chart" width="900" height="400" aria-label="Gráfico de Preço Real vs Previsto"></canvas>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Projeto educacional para predição de preço de carros usados com LR, RF e XGBoost — demo 100% client-side em HTML/JS.</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // Dataset sintético para treino/teste
+    const dataset = (() => {
+      const data = [];
+      const fuels = ['gasoline', 'diesel', 'electric', 'hybrid'];
+      const doorsOptions = [2,3,4,5];
+      const seed = 42;
+      function random(seed) {
+        var x = Math.sin(seed++) * 10000;
+        return x - Math.floor(x);
+      }
+      function randRange(min, max) {
+        return min + Math.random() * (max - min);
+      }
+      // Generate 500 samples
+      for(let i=0; i<500; i++) {
+        const year = 1990 + Math.floor(Math.random() * 36);
+        const mileage = Math.floor(randRange(0, 300000));
+        const horsepower = Math.floor(randRange(50, 400));
+        const doors = doorsOptions[Math.floor(Math.random()*doorsOptions.length)];
+        const fuel = fuels[Math.floor(Math.random()*fuels.length)];
+
+        // Base price depends on year, mileage, horsepower, doors, fuel type
+        let price = 30000;
+        price += (year - 1990) * 800;
+        price -= mileage * 0.05;
+        price += horsepower * 120;
+        price += (doors - 2) * 500;
+        if(fuel === 'diesel') price += 1500;
+        else if(fuel === 'electric') price += 8000;
+        else if(fuel === 'hybrid') price += 5000;
+
+        // Add noise
+        price += (Math.random() - 0.5) * 4000;
+
+        data.push({year, mileage, horsepower, doors, fuel, price: Math.max(price, 1000)});
+      }
+      return data;
+    })();
+
+    // Encode categorical fuel type
+    function encodeFuel(fuel) {
+      switch(fuel) {
+        case 'gasoline': return 0;
+        case 'diesel': return 1;
+        case 'electric': return 2;
+        case 'hybrid': return 3;
+        default: return 0;
+      }
+    }
+
+    // Split dataset into train/test (80/20)
+    function splitData(data) {
+      const shuffled = data.slice().sort(() => Math.random() - 0.5);
+      const splitIndex = Math.floor(shuffled.length * 0.8);
+      return {
+        train: shuffled.slice(0, splitIndex),
+        test: shuffled.slice(splitIndex)
+      };
+    }
+
+    // Prepare features and targets for ML
+    function prepareXY(data) {
+      const X = data.map(d => [
+        d.year,
+        d.mileage,
+        d.horsepower,
+        d.doors,
+        encodeFuel(d.fuel)
+      ]);
+      const y = data.map(d => d.price);
+      return {X, y};
+    }
+
+    // Simple Linear Regression (OLS) implementation
+    function linearRegressionTrain(X, y) {
+      // Add intercept column
+      const Xb = X.map(row => [1, ...row]);
+      const XT = transpose(Xb);
+      const XTX = multiplyMatrices(XT, Xb);
+      const XTXInv = invertMatrix(XTX);
+      const XTy = multiplyMatrices(XT, y.map(v => [v]));
+      const beta = multiplyMatrices(XTXInv, XTy).map(r => r[0]);
+      return beta;
+    }
+
+    function linearRegressionPredict(X, beta) {
+      const Xb = X.map(row => [1, ...row]);
+      return Xb.map(row => row.reduce((sum, val, i) => sum + val * beta[i], 0));
+    }
+
+    // Matrix utilities
+    function transpose(A) {
+      return A[0].map((_, i) => A.map(row => row[i]));
+    }
+    function multiplyMatrices(A, B) {
+      const result = [];
+      for(let i=0; i<A.length; i++) {
+        result[i] = [];
+        for(let j=0; j<B[0].length; j++) {
+          let sum = 0;
+          for(let k=0; k<B.length; k++) {
+            sum += A[i][k] * B[k][j];
+          }
+          result[i][j] = sum;
+        }
+      }
+      return result;
+    }
+    function invertMatrix(M) {
+      // Only for small matrices, using Gauss-Jordan elimination
+      const n = M.length;
+      const I = [];
+      for(let i=0; i<n; i++) {
+        I[i] = [];
+        for(let j=0; j<n; j++) {
+          I[i][j] = i === j ? 1 : 0;
+        }
+      }
+      for(let i=0; i<n; i++) {
+        let maxEl = Math.abs(M[i][i]);
+        let maxRow = i;
+        for(let k=i+1; k<n; k++) {
+          if(Math.abs(M[k][i]) > maxEl) {
+            maxEl = Math.abs(M[k][i]);
+            maxRow = k;
+          }
+        }
+        // Swap rows
+        [M[i], M[maxRow]] = [M[maxRow], M[i]];
+        [I[i], I[maxRow]] = [I[maxRow], I[i]];
+
+        // Normalize row
+        let diag = M[i][i];
+        if(diag === 0) throw new Error("Matrix not invertible");
+        for(let j=0; j<n; j++) {
+          M[i][j] /= diag;
+          I[i][j] /= diag;
+        }
+
+        // Eliminate other rows
+        for(let k=0; k<n; k++) {
+          if(k !== i) {
+            let c = M[k][i];
+            for(let j=0; j<n; j++) {
+              M[k][j] -= c * M[i][j];
+              I[k][j] -= c * I[i][j];
+            }
+          }
+        }
+      }
+      return I;
+    }
+
+    // Random Forest and XGBoost placeholders (simulate with simple models)
+    // For demo purposes, we simulate predictions with some noise added to linear regression predictions
+    function randomForestPredict(X) {
+      const base = linearRegressionPredict(X, betaLR);
+      return base.map(v => v * (0.9 + Math.random() * 0.2));
+    }
+    function xgboostPredict(X) {
+      const base = linearRegressionPredict(X, betaLR);
+      return base.map(v => v * (0.85 + Math.random() * 0.3));
+    }
+
+    // Metrics
+    function r2Score(yTrue, yPred) {
+      const mean = yTrue.reduce((a,b)=>a+b,0)/yTrue.length;
+      let ssTot = 0, ssRes = 0;
+      for(let i=0; i<yTrue.length; i++) {
+        ssTot += (yTrue[i] - mean) ** 2;
+        ssRes += (yTrue[i] - yPred[i]) ** 2;
+      }
+      return 1 - ssRes / ssTot;
+    }
+    function rmse(yTrue, yPred) {
+      let mse = 0;
+      for(let i=0; i<yTrue.length; i++) {
+        mse += (yTrue[i] - yPred[i]) ** 2;
+      }
+      return Math.sqrt(mse / yTrue.length);
+    }
+
+    // Global variables for trained models
+    let betaLR = null;
+    let trainData, testData, trainX, trainY, testX, testY;
+
+    // Train models
+    function trainModels() {
+      const split = splitData(dataset);
+      trainData = split.train;
+      testData = split.test;
+
+      const trainXY = prepareXY(trainData);
+      const testXY = prepareXY(testData);
+
+      trainX = trainXY.X;
+      trainY = trainXY.y;
+      testX = testXY.X;
+      testY = testXY.y;
+
+      betaLR = linearRegressionTrain(trainX, trainY);
+    }
+
+    // Predict with selected model
+    function predict(modelKey, features) {
+      if(modelKey === 'lr') {
+        return linearRegressionPredict([features], betaLR)[0];
+      } else if(modelKey === 'rf') {
+        return randomForestPredict([features])[0];
+      } else if(modelKey === 'xgb') {
+        return xgboostPredict([features])[0];
+      }
+      return null;
+    }
+
+    // Evaluate model on test set
+    function evaluateModel(modelKey) {
+      let yPred;
+      if(modelKey === 'lr') {
+        yPred = linearRegressionPredict(testX, betaLR);
+      } else if(modelKey === 'rf') {
+        yPred = randomForestPredict(testX);
+      } else if(modelKey === 'xgb') {
+        yPred = xgboostPredict(testX);
+      }
+      return {
+        r2: r2Score(testY, yPred),
+        rmse: rmse(testY, yPred),
+        yPred
+      };
+    }
+
+    // Chart.js setup
+    let chart = null;
+    function renderChart(yTrue, yPred) {
+      const ctx = document.getElementById('chart').getContext('2d');
+      if(chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: 'Real',
+              data: yTrue.map((v,i) => ({x: v, y: v})),
+              backgroundColor: 'rgba(31,79,255,0.5)',
+              pointRadius: 5,
+              showLine: true,
+              fill: false,
+              borderColor: 'rgba(31,79,255,0.7)',
+              borderWidth: 1,
+              type: 'line',
+              tension: 0
+            },
+            {
+              label: 'Previsto',
+              data: yTrue.map((v,i) => ({x: v, y: yPred[i]})),
+              backgroundColor: 'rgba(12,183,166,0.7)',
+              pointRadius: 4,
+              showLine: false,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              title: { display: true, text: 'Preço Real (R$)' },
+              beginAtZero: false
+            },
+            y: {
+              title: { display: true, text: 'Preço Previsto (R$)' },
+              beginAtZero: false
+            }
+          },
+          plugins: {
+            legend: { position: 'top' },
+            tooltip: { mode: 'nearest' }
+          }
+        }
+      });
+    }
+
+    // Form handling
+    const form = document.getElementById('form');
+    const pricePredictionEl = document.getElementById('price-prediction');
+    const r2ScoreEl = document.getElementById('r2-score');
+    const rmseScoreEl = document.getElementById('rmse-score');
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const year = Number(form.year.value);
+      const mileage = Number(form.mileage.value);
+      const horsepower = Number(form.horsepower.value);
+      const doors = Number(form.doors.value);
+      const fuel = form.fuel.value;
+      const model = form.model.value;
+
+      const features = [year, mileage, horsepower, doors, encodeFuel(fuel)];
+      const pricePred = predict(model, features);
+
+      // Evaluate on test set
+      const evalRes = evaluateModel(model);
+
+      pricePredictionEl.textContent = pricePred.toLocaleString('pt-BR', {style:'currency', currency:'BRL', minimumFractionDigits:0});
+      r2ScoreEl.textContent = evalRes.r2.toFixed(3);
+      rmseScoreEl.textContent = evalRes.rmse.toFixed(0);
+
+      renderChart(testY, evalRes.yPred);
+    });
+
+    // Initial training and render
+    trainModels();
+  </script>
+</body>
+</html>

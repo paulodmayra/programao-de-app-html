@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciamento de Escritório Contábil - Web Version</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background: #0f172a; color: #f1f5f9; }
+        .menu-card { transition: all 0.3s; }
+        .menu-card:hover { transform: translateY(-6px); box-shadow: 0 20px 30px rgba(0,0,0,0.4); }
+        .ascii-art { font-family: monospace; white-space: pre; color: #10b981; }
+        .senha-input { background: #1e293b; border: 2px solid #334155; color: white; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <!-- Tela de Login/Senha -->
+    <div id="loginScreen" class="flex-1 flex items-center justify-center bg-gradient-to-br from-gray-900 to-black">
+        <div class="bg-gray-800 p-10 rounded-2xl shadow-2xl w-full max-w-lg border border-emerald-700">
+            <div class="ascii-art text-center mb-6">
+                ╔══════════════════════════════════════╗
+                ║                                      ║
+                ║   GERENCIAMENTO DE ESCRITÓRIO       ║
+                ║   CONTÁBIL - GESTÃO ESCRITÓRIO      ║
+                ║                                      ║
+                ╚══════════════════════════════════════╝
+            </div>
+            <h1 class="text-2xl font-bold text-emerald-400 text-center mb-4">Versão 3.1</h1>
+            <p class="text-center text-gray-400 mb-8">Controle de Clientes • Eventos • Faturamento • Fiscal</p>
+
+            <form id="loginForm">
+                <div class="mb-6">
+                    <label class="block text-gray-300 mb-2">DIGITE A SENHA</label>
+                    <input id="senha" type="password" class="senha-input w-full p-4 text-xl text-center rounded-lg focus:outline-none focus:border-emerald-500" maxlength="10" autofocus>
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-gray-300 mb-2">MÊS EM USO</label>
+                    <input id="mes" type="text" class="senha-input w-full p-4 text-xl text-center rounded-lg focus:outline-none focus:border-emerald-500" placeholder="JANEIRO" maxlength="9">
+                </div>
+
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 px-6 rounded-lg transition">
+                    ENTRAR
+                </button>
+            </form>
+
+            <div class="text-center mt-8 text-sm text-gray-500">
+                PAROSI - INFORMATICA<br>
+                R. Dos Corais, 46 - Jd. Bela Vista<br>
+                Americana/SP - Fone (019) 462-4159
+            </div>
+        </div>
+    </div>
+
+    <!-- Sistema Principal (escondido inicialmente) -->
+    <div id="mainApp" class="hidden flex-1 p-6">
+        <header class="bg-gray-800 p-4 rounded-xl mb-8 shadow-lg flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <i class="fas fa-calculator text-4xl text-emerald-500"></i>
+                <div>
+                    <h1 class="text-2xl font-bold">Gerenciamento de Escritório Contábil</h1>
+                    <p class="text-sm text-gray-400">Versão 3.1 - Mês: <span id="mesAtual">JANEIRO</span></p>
+                </div>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="toggleTheme()" class="p-3 bg-gray-700 rounded-full">
+                    <i class="fas fa-sun dark:hidden"></i>
+                    <i class="fas fa-moon hidden dark:block"></i>
+                </button>
+                <p class="text-sm">Data: <span id="currentDate"></span></p>
+            </div>
+        </header>
+
+        <!-- Menu Principal -->
+        <div id="mainMenu" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <button onclick="showMenu('clientes')" class="menu-card bg-gray-800 p-8 rounded-xl shadow-xl text-center">
+                <i class="fas fa-users text-6xl text-emerald-500 mb-6"></i>
+                <h2 class="text-xl font-bold">Controle de Clientes</h2>
+                <p class="text-gray-400">Inclusão, Consulta, Alteração, Exclusão</p>
+            </button>
+
+            <button onclick="showMenu('eventos')" class="menu-card bg-gray-800 p-8 rounded-xl shadow-xl text-center">
+                <i class="fas fa-calendar-alt text-6xl text-amber-500 mb-6"></i>
+                <h2 class="text-xl font-bold">Controle de Eventos</h2>
+                <p class="text-gray-400">Despesas e Eventos Cadastrados</p>
+            </button>
+
+            <button onclick="showMenu('lancamentos')" class="menu-card bg-gray-800 p-8 rounded-xl shadow-xl text-center">
+                <i class="fas fa-money-bill-wave text-6xl text-sky-500 mb-6"></i>
+                <h2 class="text-xl font-bold">Lançamentos Mensais</h2>
+                <p class="text-gray-400">Registro de Movimentações</p>
+            </button>
+
+            <button onclick="showMenu('relatorios')" class="menu-card bg-gray-800 p-8 rounded-xl shadow-xl text-center">
+                <i class="fas fa-file-alt text-6xl text-purple-500 mb-6"></i>
+                <h2 class="text-xl font-bold">Emissão de Relatórios</h2>
+                <p class="text-gray-400">Diversos Relatórios</p>
+            </button>
+
+            <button onclick="showMenu('utilitarios')" class="menu-card bg-gray-800 p-8 rounded-xl shadow-xl text-center">
+                <i class="fas fa-tools text-6xl text-red-500 mb-6"></i>
+                <h2 class="text-xl font-bold">Utilitários</h2>
+                <p class="text-gray-400">Mudar Mês, Backup, Reindexar</p>
+            </button>
+
+            <button onclick="sairSistema()" class="menu-card bg-gray-800 p-8 rounded-xl shadow-xl text-center border-2 border-red-600">
+                <i class="fas fa-power-off text-6xl text-red-500 mb-6"></i>
+                <h2 class="text-xl font-bold text-red-400">Fim do Sistema</h2>
+                <p class="text-gray-400">Finalizar Sessão</p>
+            </button>
+        </div>
+
+        <!-- Área de Conteúdo -->
+        <div id="contentArea" class="mt-8 bg-gray-800 p-6 rounded-xl shadow-xl hidden">
+            <h2 id="contentTitle" class="text-2xl font-bold mb-6 text-emerald-400"></h2>
+            <div id="contentBody" class="space-y-6"></div>
+        </div>
+
+        <!-- Status -->
+        <footer class="mt-12 text-center text-gray-500 text-sm">
+            <p>PAROSI INFORMATICA - Rua Dos Corais, 46 - Americana/SP - Fone (019) 462-4159</p>
+        </footer>
+    </div>
+
+    <script>
+        // Senha e Mês
+        const SENHA_CORRETA = "TEO";
+        let mesAtual = "";
+
+        document.getElementById('loginForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const senha = document.getElementById('senha').value.trim().toUpperCase();
+            mesAtual = document.getElementById('mes').value.trim().toUpperCase();
+
+            if (senha !== SENHA_CORRETA) {
+                alert("SENHA INCORRETA... ACESSO NEGADO");
+                return;
+            }
+
+            if (!mesAtual) {
+                alert("Informe o mês em uso!");
+                return;
+            }
+
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            document.getElementById('mesAtual').textContent = mesAtual;
+            document.getElementById('currentDate').textContent = new Date().toLocaleDateString('pt-BR');
+        });
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+        }
+
+        function showMenu(tipo) {
+            const titleMap = {
+                clientes: 'Controle de Clientes',
+                eventos: 'Controle de Eventos',
+                lancamentos: 'Lançamentos Mensais',
+                relatorios: 'Emissão de Relatórios',
+                utilitarios: 'Utilitários'
+            };
+
+            document.getElementById('contentTitle').textContent = titleMap[tipo] || 'Menu';
+            document.getElementById('contentArea').classList.remove('hidden');
+
+            let html = `<div class="grid grid-cols-1 md:grid-cols-3 gap-6">`;
+
+            if (tipo === 'clientes') {
+                html += `
+                    <button onclick="alert('Cadastro de Clientes - Implemente form completo')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-user-plus text-5xl text-emerald-500 mb-4"></i>
+                        <h3 class="font-bold">Cadastrar Clientes</h3>
+                    </button>
+                    <button onclick="alert('Consulta de Clientes')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-search text-5xl text-sky-500 mb-4"></i>
+                        <h3 class="font-bold">Consultar Clientes</h3>
+                    </button>
+                    <button onclick="alert('Alterar Clientes')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-edit text-5xl text-amber-500 mb-4"></i>
+                        <h3 class="font-bold">Alterar Dados</h3>
+                    </button>
+                    <button onclick="alert('Excluir Clientes')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-trash text-5xl text-red-500 mb-4"></i>
+                        <h3 class="font-bold">Excluir Clientes</h3>
+                    </button>
+                `;
+            } else if (tipo === 'eventos') {
+                html += `
+                    <button onclick="alert('Inclusão de Eventos')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-plus-circle text-5xl text-emerald-500 mb-4"></i>
+                        <h3 class="font-bold">Inclusões</h3>
+                    </button>
+                    <button onclick="alert('Consulta de Eventos')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-search text-5xl text-sky-500 mb-4"></i>
+                        <h3 class="font-bold">Consultas</h3>
+                    </button>
+                    <button onclick="alert('Alteração de Eventos')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-edit text-5xl text-amber-500 mb-4"></i>
+                        <h3 class="font-bold">Alterações</h3>
+                    </button>
+                    <button onclick="alert('Exclusão de Eventos')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-trash text-5xl text-red-500 mb-4"></i>
+                        <h3 class="font-bold">Exclusões</h3>
+                    </button>
+                `;
+            } else if (tipo === 'lancamentos') {
+                html += `
+                    <button onclick="alert('Lançar neste mês')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-plus text-5xl text-emerald-500 mb-4"></i>
+                        <h3 class="font-bold">Lançar neste Mês</h3>
+                    </button>
+                    <button onclick="alert('Consultas de Lançamentos')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-search text-5xl text-sky-500 mb-4"></i>
+                        <h3 class="font-bold">Consultas</h3>
+                    </button>
+                    <button onclick="alert('Alterações')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-edit text-5xl text-amber-500 mb-4"></i>
+                        <h3 class="font-bold">Alterações</h3>
+                    </button>
+                    <button onclick="alert('Exclusões')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-trash text-5xl text-red-500 mb-4"></i>
+                        <h3 class="font-bold">Exclusões</h3>
+                    </button>
+                `;
+            } else if (tipo === 'relatorios') {
+                html += `
+                    <button onclick="alert('Relatório de Empresas')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-building text-5xl text-emerald-500 mb-4"></i>
+                        <h3 class="font-bold">Empresas</h3>
+                    </button>
+                    <button onclick="alert('Relatório de Eventos')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-calendar text-5xl text-sky-500 mb-4"></i>
+                        <h3 class="font-bold">Eventos</h3>
+                    </button>
+                    <button onclick="alert('Planilha para Lançamento')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-file-excel text-5xl text-green-500 mb-4"></i>
+                        <h3 class="font-bold">Planilha Lançamento</h3>
+                    </button>
+                    <button onclick="alert('Relatório de Faturamento')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-chart-line text-5xl text-purple-500 mb-4"></i>
+                        <h3 class="font-bold">Faturamento</h3>
+                    </button>
+                `;
+            } else if (tipo === 'utilitarios') {
+                html += `
+                    <button onclick="alert('Mudar o Mês')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-calendar-day text-5xl text-emerald-500 mb-4"></i>
+                        <h3 class="font-bold">Mudar o Mês</h3>
+                    </button>
+                    <button onclick="alert('Cópia de Segurança')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-download text-5xl text-blue-500 mb-4"></i>
+                        <h3 class="font-bold">Cópia de Segurança</h3>
+                    </button>
+                    <button onclick="alert('Retorna Cópia')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-upload text-5xl text-indigo-500 mb-4"></i>
+                        <h3 class="font-bold">Retorna Cópia</h3>
+                    </button>
+                    <button onclick="alert('Reorganiza Arquivos')" class="bg-gray-700 p-6 rounded-xl hover:bg-gray-600">
+                        <i class="fas fa-sync text-5xl text-orange-500 mb-4"></i>
+                        <h3 class="font-bold">Reorganiza Arquivos</h3>
+                    </button>
+                `;
+            }
+
+            html += `</div>`;
+            document.getElementById('contentBody').innerHTML = html;
+        }
+
+        function sairSistema() {
+            if (confirm("Deseja finalizar o sistema?")) {
+                document.getElementById('mainApp').classList.add('hidden');
+                document.getElementById('loginScreen').classList.remove('hidden');
+                document.getElementById('loginForm').reset();
+            }
+        }
+
+        // Inicialização
+        document.getElementById('currentDate').textContent = new Date().toLocaleDateString('pt-BR');
+    </script>
+</body>
+</html>

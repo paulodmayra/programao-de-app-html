@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciamento de Escritório Contábil v3.1 - Web</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .menu-card { transition: all 0.3s; }
+        .menu-card:hover { transform: translateY(-4px); box-shadow: 0 12px 20px rgba(0,0,0,0.1); }
+        [data-theme="light"] { --bg: #f8fafc; --text: #0f172a; --accent: #10b981; }
+        [data-theme="dark"] { --bg: #1e293b; --text: #f1f5f9; --accent: #34d399; }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen" data-theme="dark">
+    <div class="max-w-6xl mx-auto p-6">
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-8">
+            <div class="flex items-center gap-4">
+                <i class="fas fa-calculator text-3xl text-emerald-500"></i>
+                <div>
+                    <h1 class="text-2xl font-bold">Gerenciamento de Escritório Contábil v3.1</h1>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">PAROSI INFORMATICA - R. Dos Corais n° 46, Americana - SP</p>
+                </div>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="toggleTheme()" class="p-2 bg-gray-200 dark:bg-gray-800 rounded-full">
+                    <i class="fas fa-sun dark:hidden"></i>
+                    <i class="fas fa-moon hidden dark:block"></i>
+                </button>
+                <p class="text-sm">Data: <span id="currentDate"></span></p>
+                <p class="text-sm">Mês em uso: <span id="mesAtual">JANEIRO</span></p>
+            </div>
+        </header>
+
+        <!-- Tela de Senha -->
+        <div id="telaSenha" class="fixed inset-0 bg-black/90 flex items-center justify-center z-50">
+            <div class="bg-zinc-900 p-10 rounded-3xl w-96 text-center">
+                <h2 class="text-2xl font-bold mb-6">Digite a Senha</h2>
+                <input id="senhaInput" type="password" maxlength="3" 
+                       class="w-full text-center text-4xl bg-zinc-800 border border-zinc-700 rounded-2xl py-6 focus:outline-none focus:border-emerald-500"
+                       placeholder="***">
+                <button onclick="verificarSenha()" 
+                        class="mt-8 w-full bg-emerald-600 hover:bg-emerald-500 py-4 rounded-2xl font-bold">ENTRAR</button>
+            </div>
+        </div>
+
+        <!-- Menu Principal -->
+        <div id="menuPrincipal" class="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8 hidden">
+            <button onclick="showSubMenu('clientes')" class="menu-card bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md text-center">
+                <i class="fas fa-users text-4xl text-emerald-500 mb-4"></i>
+                <h2 class="font-bold">CLIENTES</h2>
+            </button>
+            <button onclick="showSubMenu('eventos')" class="menu-card bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md text-center">
+                <i class="fas fa-calendar text-4xl text-amber-500 mb-4"></i>
+                <h2 class="font-bold">EVENTOS</h2>
+            </button>
+            <button onclick="showSubMenu('lancamentos')" class="menu-card bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md text-center">
+                <i class="fas fa-receipt text-4xl text-sky-500 mb-4"></i>
+                <h2 class="font-bold">LANÇAMENTOS</h2>
+            </button>
+            <button onclick="showSubMenu('relatorios')" class="menu-card bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md text-center">
+                <i class="fas fa-file-alt text-4xl text-purple-500 mb-4"></i>
+                <h2 class="font-bold">RELATÓRIOS</h2>
+            </button>
+            <button onclick="showSubMenu('utilitarios')" class="menu-card bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md text-center">
+                <i class="fas fa-tools text-4xl text-red-500 mb-4"></i>
+                <h2 class="font-bold">UTILITÁRIOS</h2>
+            </button>
+        </div>
+
+        <!-- Submenus -->
+        <div id="subMenuContainer" class="hidden bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md mb-8">
+            <button onclick="backToMain()" class="mb-4 text-emerald-500 flex items-center gap-2">
+                <i class="fas fa-arrow-left"></i> Menu Anterior
+            </button>
+            <div id="subMenuContent" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        </div>
+
+        <!-- Content Area -->
+        <div id="contentArea" class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-md hidden">
+            <h2 id="contentTitle" class="text-xl font-bold mb-4"></h2>
+            <div id="contentBody"></div>
+        </div>
+
+        <!-- Status Bar -->
+        <footer class="mt-8 text-center text-sm text-gray-500 dark:text-gray-400">
+            <p id="statusMessage">MENSAGEM | UTILIZE AS SETAS ↑ ↓ <ENTER></p>
+        </footer>
+    </div>
+
+    <script>
+        // Dados
+        let clientes = JSON.parse(localStorage.getItem('clientes')) || [];
+        let eventos = JSON.parse(localStorage.getItem('eventos')) || [];
+        let recibos = JSON.parse(localStorage.getItem('recibos')) || [];
+        let mesAtual = localStorage.getItem('mesAtual') || "JANEIRO";
+
+        function saveData() {
+            localStorage.setItem('clientes', JSON.stringify(clientes));
+            localStorage.setItem('eventos', JSON.stringify(eventos));
+            localStorage.setItem('recibos', JSON.stringify(recibos));
+            localStorage.setItem('mesAtual', mesAtual);
+        }
+
+        function updateStatus(message) {
+            document.getElementById('statusMessage').textContent = `MENSAGEM | ${message}`;
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+        }
+
+        function verificarSenha() {
+            const senha = document.getElementById('senhaInput').value.toUpperCase();
+            if (senha === "TEO") {
+                document.getElementById('telaSenha').style.display = 'none';
+                document.getElementById('menuPrincipal').classList.remove('hidden');
+                document.getElementById('currentDate').textContent = new Date().toLocaleDateString('pt-BR');
+                document.getElementById('mesAtual').textContent = mesAtual;
+            } else {
+                alert("SENHA INCORRETA - ACESSO NEGADO");
+            }
+        }
+
+        function showSubMenu(menu) {
+            document.getElementById('menuPrincipal').classList.add('hidden');
+            document.getElementById('subMenuContainer').classList.remove('hidden');
+            const content = document.getElementById('subMenuContent');
+            content.innerHTML = '';
+
+            let items = [];
+            if (menu === 'clientes') {
+                updateStatus("CLIENTES");
+                items = [
+                    { label: 'MENU ANTERIOR', action: () => backToMain() },
+                    { label: 'CADASTRAR CLIENTES', action: () => p11() },
+                    { label: 'CONSULTAR CLIENTES', action: () => p12() },
+                    { label: 'ALTERAR DADOS DE CLIENTES', action: () => p13() },
+                    { label: 'EXCLUIR CLIENTES CADASTRADOS', action: () => p14() }
+                ];
+            } else if (menu === 'eventos') {
+                updateStatus("EVENTOS");
+                items = [
+                    { label: 'MENU ANTERIOR', action: () => backToMain() },
+                    { label: 'INCLUSÕES', action: () => p21() },
+                    { label: 'CONSULTAS', action: () => p22() },
+                    { label: 'ALTERAÇÕES', action: () => p23() },
+                    { label: 'EXCLUSÕES', action: () => p24() }
+                ];
+            } else if (menu === 'lancamentos') {
+                updateStatus("LANÇAMENTOS");
+                items = [
+                    { label: 'MENU ANTERIOR', action: () => backToMain() },
+                    { label: 'LANÇAR NESTE MÊS', action: () => p31() },
+                    { label: 'CONSULTAS', action: () => p32() },
+                    { label: 'ALTERAÇÕES', action: () => p33() },
+                    { label: 'EXCLUSÕES', action: () => p34() }
+                ];
+            } else if (menu === 'relatorios') {
+                updateStatus("RELATÓRIOS GERAIS");
+                items = [
+                    { label: 'MENU ANTERIOR', action: () => backToMain() },
+                    { label: 'EMPRESAS', action: () => p41() },
+                    { label: 'EVENTOS', action: () => p42() },
+                    { label: 'PLANILHA PARA LANÇAMENTO', action: () => p43() },
+                    { label: 'FATURAMENTO', action: () => p44() },
+                    { label: 'BORDERÔS BANCÁRIOS', action: () => p45() },
+                    { label: 'RECIBOS', action: () => p46() }
+                ];
+            } else if (menu === 'utilitarios') {
+                updateStatus("UTILITÁRIOS");
+                items = [
+                    { label: 'MENU ANTERIOR', action: () => backToMain() },
+                    { label: 'MUDAR O MÊS', action: () => p51() },
+                    { label: 'CÓPIA DE SEGURANÇA', action: () => backup() },
+                    { label: 'RETORNA CÓPIA DE SEGURANÇA', action: () => restoreBackup() },
+                    { label: 'EDITOR DE TEXTOS', action: () => editorTextos() },
+                    { label: 'REORGANIZA ARQUIVOS', action: () => reorganiza() }
+                ];
+            }
+
+            items.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'menu-card bg-gray-100 dark:bg-gray-700 p-4 rounded-lg text-left';
+                btn.innerHTML = `<h3 class="font-bold">${item.label}</h3>`;
+                btn.onclick = item.action;
+                content.appendChild(btn);
+            });
+        }
+
+        function backToMain() {
+            document.getElementById('subMenuContainer').classList.add('hidden');
+            document.getElementById('contentArea').classList.add('hidden');
+            document.getElementById('menuPrincipal').classList.remove('hidden');
+            updateStatus('UTILIZE AS SETAS ↑ ↓ <ENTER>');
+        }
+
+        function showContent(title) {
+            document.getElementById('contentArea').classList.remove('hidden');
+            document.getElementById('contentTitle').textContent = title;
+            document.getElementById('subMenuContainer').classList.add('hidden');
+            updateStatus(title);
+        }
+
+        // ==================== CLIENTES ====================
+        function p11() {
+            showContent('CADASTRAR CLIENTES');
+            const body = document.getElementById('contentBody');
+            body.innerHTML = `
+                <form id="formCliente" class="space-y-4">
+                    <div>
+                        <label class="block text-sm">Código</label>
+                        <input id="codigoCliente" type="number" class="w-full p-2 border rounded dark:bg-gray-700">
+                    </div>
+                    <div>
+                        <label class="block text-sm">Nome</label>
+                        <input id="nomeCliente" type="text" class="w-full p-2 border rounded dark:bg-gray-700">
+                    </div>
+                    <div>
+                        <label class="block text-sm">Endereço</label>
+                        <input id="enderecoCliente" type="text" class="w-full p-2 border rounded dark:bg-gray-700">
+                    </div>
+                    <div>
+                        <label class="block text-sm">Cidade</label>
+                        <input id="cidadeCliente" type="text" class="w-full p-2 border rounded dark:bg-gray-700">
+                    </div>
+                    <div>
+                        <label class="block text-sm">CEP</label>
+                        <input id="cepCliente" type="text" class="w-full p-2 border rounded dark:bg-gray-700">
+                    </div>
+                    <div>
+                        <label class="block text-sm">Estado</label>
+                        <input id="estadoCliente" type="text" maxlength="2" class="w-full p-2 border rounded dark:bg-gray-700">
+                    </div>
+                    <div>
+                        <label class="block text-sm">CGC</label>
+                        <input id="cgcCliente" type="text" class="w-full p-2 border rounded dark:bg-gray-700">
+                    </div>
+                    <div>
+                        <label class="block text-sm">Fone</label>
+                        <input id="foneCliente" type="text" class="w-full p-2 border rounded dark:bg-gray-700">
+                    </div>
+                    <div>
+                        <label class="block text-sm">Mensalidade</label>
+                        <input id="mensalidadeCliente" type="number" step="0.01" class="w-full p-2 border rounded dark:bg-gray-700">
+                    </div>
+                    <button type="submit" class="bg-emerald-500 text-white px-4 py-2 rounded">Salvar</button>
+                </form>
+            `;
+
+            document.getElementById('formCliente').onsubmit = e => {
+                e.preventDefault();
+                const cliente = {
+                    codigo: document.getElementById('codigoCliente').value,
+                    nome: document.getElementById('nomeCliente').value,
+                    endereco: document.getElementById('enderecoCliente').value,
+                    cidade: document.getElementById('cidadeCliente').value,
+                    cep: document.getElementById('cepCliente').value,
+                    estado: document.getElementById('estadoCliente').value,
+                    cgc: document.getElementById('cgcCliente').value,
+                    fone: document.getElementById('foneCliente').value,
+                    mensalidade: parseFloat(document.getElementById('mensalidadeCliente').value)
+                };
+                if (clientes.some(c => c.codigo === cliente.codigo)) {
+                    alert('Cliente já cadastrado!');
+                    return;
+                }
+                clientes.push(cliente);
+                saveData();
+                alert('Cliente cadastrado!');
+                document.getElementById('formCliente').reset();
+            };
+        }
+
+        function p12() {
+            showContent('CONSULTAR CLIENTES');
+            const body = document.getElementById('contentBody');
+            body.innerHTML = `
+                <select id="ordemConsulta" class="mb-4 p-2 border rounded dark:bg-gray-700">
+                    <option value="alfabetica">Alfabética</option>
+                    <option value="numerica">Numérica</option>
+                </select>
+                <button onclick="renderConsultaClientes()" class="bg-emerald-500 text-white px-4 py-2 rounded">Consultar</button>
+                <div id="resultadoConsulta" class="mt-6 overflow-auto max-h-96"></div>
+            `;
+        }
+
+        function renderConsultaClientes() {
+            const ordem = document.getElementById('ordemConsulta').value;
+            let sorted = [...clientes];
+            if (ordem === 'alfabetica') {
+                sorted.sort((a, b) => a.nome.localeCompare(b.nome));
+            } else {
+                sorted.sort((a, b) => a.codigo - b.codigo);
+            }
+            const html = `<table class="w-full border-collapse">
+                <thead><tr class="bg-zinc-800">
+                    <th class="p-3">Código</th><th class="p-3">Nome</th><th class="p-3">Fone</th>
+                </tr></thead>
+                <tbody>${sorted.map(c => `<tr class="border-b border-zinc-700"><td class="p-3">${c.codigo}</td><td class="p-3">${c.nome}</td><td class="p-3">${c.fone}</td></tr>`).join('')}</tbody>
+            </table>`;
+            document.getElementById('resultadoConsulta').innerHTML = html;
+        }
+
+        function p13() {
+            showContent('ALTERAR DADOS DE CLIENTES');
+            const body = document.getElementById('contentBody');
+            body.innerHTML = `<p>Funcionalidade similar ao cadastro - selecione um cliente para alterar (use consulta acima).</p>`;
+        }
+
+        function p14() {
+            showContent('EXCLUIR CLIENTES CADASTRADOS');
+            const body = document.getElementById('contentBody');
+            body.innerHTML = `<p>Selecione cliente para excluir (implemente lista com botões delete).</p>`;
+        }
+
+        // Eventos (P21, P22, P23, P24) - Implemente similar a clientes
+
+        // Lancamentos (P31, P32, P33, P34) - Implemente similar
+
+        // Relatórios (P41, P42, etc.) - Implemente com PDF
+
+        // Utilitários (P51, backup, etc.) - Implemente similar ao anterior
+
+        // Inicialização
+        document.getElementById('currentDate').textContent = new Date().toLocaleDateString('pt-BR');
+    </script>
+</body>
+</html>
